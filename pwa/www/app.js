@@ -98,7 +98,7 @@
   // « Signaler un problème » (Yoann, 28 nov. 2026) : le message part vers son petit programme Google
   // (Mon-Oxygene/signalements), qui le lui envoie par e-mail depuis son Gmail. Tant que l'adresse n'est pas
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
-  var URL_SIGNALEMENT = '';
+  var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
   var VERSION_APPLI = 'v124';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).

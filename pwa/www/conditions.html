@@ -31,7 +31,7 @@
 
   <h2>Qui édite l'application ?</h2>
   <p>Mon Oxygène est éditée par <strong>Prendre soin de son Hêtre</strong>, entreprise individuelle de Yoann Pageot, 32 route de Saint-Pouange, 10430 Rosières-près-Troyes, France.<br>
-  Contact : <a href="mailto:prendresoindesonhetre@gmail.com">prendresoindesonhetre@gmail.com</a></p>
+  Contact&nbsp;:&nbsp;<a href="mailto:prendresoindesonhetre@gmail.com">prendresoindesonhetre@gmail.com</a></p>
 
   <h2>À quoi sert Mon Oxygène ?</h2>
   <p>Mon Oxygène propose des séances de respiration guidée, pour ralentir, vous apaiser ou retrouver de l'énergie.</p>
@@ -97,8 +97,8 @@
   // Typographie française : une espace insécable avant : ; ! ? » et après « (ces signes ne restent jamais seuls en bout de ligne).
   var marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), noeud;
   while ((noeud = marcheur.nextNode())) noeud.nodeValue = noeud.nodeValue.replace(/ ([:;!?\u00bb])/g, '\u00a0$1').replace(/\u00ab /g, '\u00ab\u00a0');
-  // Jamais un mot tout seul sur la dernière ligne : les deux derniers mots de chaque paragraphe restent ensemble.
-  document.querySelectorAll('main p, main li').forEach(function (e) {
+  // Jamais un mot tout seul sur la dernière ligne : les deux derniers mots de chaque paragraphe et de chaque titre restent ensemble.
+  document.querySelectorAll('h1, h2, main p, main li').forEach(function (e) {
     var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n, dernier = null;
     while ((n = w.nextNode())) if (n.textContent.trim()) dernier = n;
     if (dernier) dernier.textContent = dernier.textContent.replace(/ (\S+\s*)$/, '\u00a0$1');
