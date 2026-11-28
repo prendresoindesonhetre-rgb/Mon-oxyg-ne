@@ -82,12 +82,17 @@
       }
       return plan;
     }
+    // Une séance finit toujours à la fin d'une respiration, jamais au milieu d'un souffle : sa durée est arrondie
+    // au nombre entier de respirations le plus proche (5 min en 4 s / 5 s → 33 respirations = 4 min 57 s).
+    // Les préréglages (4 / 6, 5 / 5, 6 / 4) tombent déjà juste : ils ne changent pas (Yoann, 28 nov. 2026).
+    var cycle = Math.max(4, Number(reglages.inhaleSec) + Number(reglages.exhaleSec));
+    var secondes = Math.max(cycle, Math.round(totalSecondes / cycle) * cycle);
     return [{
       inhaleSec: reglages.inhaleSec,
       exhaleSec: reglages.exhaleSec,
-      durationSec: totalSecondes,
+      durationSec: secondes,
       startSec: 0,
-      endSec: totalSecondes
+      endSec: secondes
     }];
   }
 
