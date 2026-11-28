@@ -1,6 +1,6 @@
 // Service worker de Mon Oxygène : l'appli web reste utilisable sans connexion.
 // Il ne s'occupe que des fichiers de l'appli ; les autres pages du site (confidentialité, Régie) passent sans être touchées.
-const CACHE = 'mon-oxygene-v120';
+const CACHE = 'mon-oxygene-v121';
 const VERSION = '?v=113';
 const CODE = ['style.css', 'respiration.js', 'vague.js', 'baton-de-pluie.js', 'plus.js', 'app.js'];
 const FICHIERS = [
@@ -16,7 +16,8 @@ const FICHIERS = [
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)));
+  // cache: 'reload' : à chaque nouvelle version, les fichiers sont repris du site, jamais d'une ancienne copie du navigateur
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', e => {

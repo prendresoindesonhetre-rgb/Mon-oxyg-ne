@@ -17,6 +17,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.OnBackInvokedDispatcher;
 
 import java.util.Locale;
 
@@ -108,6 +109,28 @@ public class MainActivity extends Activity {
         setContentView(webView);
         enterImmersiveMode();
         webView.loadUrl(DOSSIER_WEB + "index.html");
+
+        // Bouton ou geste « retour » : il ne fait jamais quitter l'appli (choix de Yoann, 28 nov. 2026) ;
+        // c'est la page qui décide (fermer la fenêtre ouverte, page d'avant, pause de la séance…).
+        // Android 13 et plus : par le « retour prédictif » ; avant : par onBackPressed ci-dessous.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::retourDansLaPage);
+        }
+    }
+
+    /** Transmet « retour » à la page (window.MonOxygeneRetour) ; l'appli reste ouverte. */
+    private void retourDansLaPage() {
+        if (webView != null) {
+            webView.evaluateJavascript("window.MonOxygeneRetour&&window.MonOxygeneRetour()", null);
+        }
+    }
+
+    /** Android 12 et avant (et 13 à 15 sans retour prédictif) : sans appel à super, l'appli ne se ferme pas. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        retourDansLaPage();
     }
 
     /** Appelé par la page (navigator.wakeLock) au début et à la fin d'une séance. */
@@ -217,7 +240,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (webView != null) webView.onPause();
+        // Appli réduite, appel, écran éteint : la séance en cours se met en pause (choix de Yoann, 28 nov. 2026).
+        if (webView != null) {
+            webView.evaluateJavascript("window.MonOxygenePause&&window.MonOxygenePause()", null);
+            webView.onPause();
+        }
         super.onPause();
     }
 

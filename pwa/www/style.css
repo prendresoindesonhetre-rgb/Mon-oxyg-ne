@@ -698,14 +698,13 @@ img.marque {
 .offre strong { color: #5a4fa8; font-weight: 600; }
 .offre span { color: #8287bd; opacity: 1; }
 .offre:nth-child(2) { background: linear-gradient(90deg, #e9f6fa, #efeafd); box-shadow: inset 0 0 0 1px #dcd3f7, 0 .25em .9em rgba(150, 135, 220, .13); }
-/* la carte « Qui suis-je ? » descend en bas de la colonne des avantages */
-.fenetre-plus .avantages { align-self: stretch; display: flex; flex-direction: column; }
-.fenetre-plus .avantages li.carte-qui {
-  margin-top: auto; align-items: center; gap: .6em; width: max-content; max-width: 100%; padding: .25em 1.1em .25em .5em; line-height: 1.2; cursor: pointer;
+/* la carte « Qui suis-je ? » : en bas à droite de la fenêtre, sous les deux politiques (choix de Yoann, 28 nov. 2026) */
+.fenetre-plus .plus-actions { align-self: stretch; }
+.fenetre-plus .carte-qui {
+  display: flex; align-self: flex-end; margin-top: auto; align-items: center; gap: .6em; width: max-content; max-width: 100%;
+  padding: .25em 1.1em .25em .5em; font-size: .92em; line-height: 1.2; cursor: pointer;
   border-radius: 1em; background: linear-gradient(160deg, #f1f9fc, #f5f1fd); border: 1px solid #ece6fa;
 }
-/* toujours un peu d air entre le dernier avantage et la carte, même quand la colonne est pleine */
-.fenetre-plus .avantages li:nth-last-child(2) { margin-bottom: .8em; }
 .carte-qui img { width: 2.1em; height: 2.5em; object-fit: contain; flex: none; }
 .carte-qui strong { display: block; font-size: 1em; font-weight: 600; color: #5a4fa8; }
 .carte-qui span { font-size: .88em; color: #8287bd; }
@@ -762,3 +761,39 @@ img.marque {
 
 /* Explications : le texte justifié, comme dans un livre (28 nov. 2026) ; les cadres et les cartes gardent leur texte centré */
 .panneau-intro .intro-corps > p { text-align: justify; text-wrap: wrap; } /* lignes remplies au maximum : pas de grands trous entre les mots */
+
+/* ---------- Réglages : rien ne bouge quand on choisit quelque chose (Yoann, 28 nov. 2026) ---------- */
+/* Le texte d'un bouton prend toujours la place de sa version la plus large en gras (texteFixe dans app.js) */
+.texte-fixe { display: inline-flex; flex-direction: column; align-items: center; }
+.texte-fixe::before, .texte-fixe::after { height: 0; overflow: hidden; visibility: hidden; font-weight: 700; pointer-events: none; }
+.texte-fixe::before { content: attr(data-a); }
+.texte-fixe::after { content: attr(data-b); }
+/* Le préréglage choisi : un simple contour, la case garde sa taille et sa couleur */
+.tuile.choisie { background: #fff; border-color: #a596e6; box-shadow: inset 0 0 0 1.5px #a596e6, var(--ombre-douce); }
+/* Personnaliser : l'enchaînement prend exactement la place des trois lignes Durée / Inspiration / Expiration ;
+   s'il y a beaucoup d'étapes, elles défilent dans leur cadre */
+.zone-respiration.zone-fixe { display: flex; flex-direction: column; }
+.zone-fixe .enchainement { flex: 1 1 auto; min-height: 0; margin-top: 0; display: flex; flex-direction: column; box-sizing: border-box; }
+.zone-fixe .etapes { flex: 1 1 auto; min-height: 0; max-height: none; }
+/* dans cette place fixe, le tableau est un peu plus serré : deux étapes se voient en entier, même sur un petit téléphone ;
+   la liste ne prend que la hauteur de ses étapes (« + Ajouter une étape » juste en dessous) */
+.zone-fixe .enchainement { padding-top: .4em; padding-bottom: .45em; }
+.zone-fixe .etapes-entete { padding-top: 0; }
+.zone-fixe .etape { padding-top: .1em; padding-bottom: .1em; }
+.zone-fixe .etapes { flex: 0 1 auto; }
+.zone-fixe .mini button { width: 1.3em; height: 1.3em; }
+.zone-fixe .ajouter-etape { margin-top: .25em; }
+
+/* Téléphones moins hauts (≤ 400 px couchés) : le cadre commence à 36 % (l'arbre est décalé d'autant, cadrerArbre) */
+.ecran-bas .panneau:not(.fenetre-plus) { left: 36%; }
+/* Fenêtre Plus : la ligne du message du code cadeau existe toujours (invisible tant qu'il n'y a pas de message) */
+.code-message.vide { visibility: hidden; }
+/* Site : l'accueil (Installer / Ouvrir) a la hauteur de son contenu et se place au milieu de l'écran (plus de grand vide) */
+@media (orientation: landscape) {
+  .panneau-accueil { height: fit-content; max-height: calc(100% - var(--marge-h) - var(--marge-b)); margin: auto 0; }
+}
+/* colonne de gauche : les avantages, puis les deux politiques tout en bas (à la place de l'ancienne carte « Qui suis-je ? ») */
+.fenetre-plus .plus-gauche { align-self: stretch; display: flex; flex-direction: column; min-width: 0; }
+.fenetre-plus .plus-gauche .mentions-liens { margin-top: auto; padding-top: .55em; }
+.fenetre-plus .plus-gauche .lien { align-self: flex-start; margin-top: auto; }
+.fenetre-plus .plus-gauche .lien + .mentions-liens { margin-top: .35em; padding-top: 0; }

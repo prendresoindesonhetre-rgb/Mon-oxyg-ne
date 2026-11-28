@@ -14,7 +14,7 @@
       surtitre: 'Respirer en conscience',
       titre: 'Mon Oxygène',
       corps:
-        '<p><strong>Respirer est la seule fonction du corps à la fois automatique et que l’on peut contrôler.<br>Lorsqu’on y met de la conscience et du sens, chaque souffle devient un retour à soi.</strong></p>' +
+        '<p><strong>Respirer est la seule fonction du corps à la fois automatique et que l’on peut contrôler.<br>Lorsqu’on y met de la conscience et du sens, chaque souffle devient un retour à soi.</strong></p>' +
         '<p>Mon Oxygène est une application de respiration guidée pensée comme un espace intérieur.</p>' +
         '<p>Un moment pour accueillir ce qui est là, et laisser un peu plus de place à ce que l’on ressent.</p>' +
         '<p>Nous ne contrôlons pas ce qui nous entoure.</p>' +
@@ -53,9 +53,9 @@
       titre: 'Choisir son juste rythme',
       corps:
         '<div class="trois-cartes">' +
-          '<div class="carte"><img class="carte-dessin" src="./assets/presets/ralentir.png" alt=""><h3>Ralentir</h3><span class="mots"><span class="ligne-r">Inspire <em>4 s</em> · Expire <em>6 s</em><span class="court">(4 / 6)</span></span></span><p>Pour retrouver le calme.</p></div>' +
-          '<div class="carte"><img class="carte-dessin" src="./assets/presets/equilibre.png" alt=""><h3>Équilibre</h3><span class="mots"><span class="ligne-r">Inspire <em>5 s</em> · Expire <em>5 s</em><span class="court">(5 / 5)</span></span></span><p>Pour retrouver de l’équilibre.</p></div>' +
-          '<div class="carte"><img class="carte-dessin" src="./assets/presets/dynamiser.png" alt=""><h3>Dynamiser</h3><span class="mots"><span class="ligne-r">Inspire <em>6 s</em> · Expire <em>4 s</em><span class="court">(6 / 4)</span></span></span><p>Pour retrouver de l’énergie.</p></div>' +
+          '<div class="carte"><img class="carte-dessin" src="./assets/presets/ralentir.png" alt=""><h3>Ralentir</h3><span class="mots"><span class="ligne-r">Inspire <em>4 s</em> · Expire <em>6 s</em><span class="court">(4 / 6)</span></span></span><p>Pour retrouver le calme.</p></div>' +
+          '<div class="carte"><img class="carte-dessin" src="./assets/presets/equilibre.png" alt=""><h3>Équilibre</h3><span class="mots"><span class="ligne-r">Inspire <em>5 s</em> · Expire <em>5 s</em><span class="court">(5 / 5)</span></span></span><p>Pour retrouver de l’équilibre.</p></div>' +
+          '<div class="carte"><img class="carte-dessin" src="./assets/presets/dynamiser.png" alt=""><h3>Dynamiser</h3><span class="mots"><span class="ligne-r">Inspire <em>6 s</em> · Expire <em>4 s</em><span class="court">(6 / 4)</span></span></span><p>Pour retrouver de l’énergie.</p></div>' +
         '</div>' +
         '<p>Commence par écouter ton besoin du moment : t’apaiser, retrouver ton équilibre ou te dynamiser. Puis adapte la durée de ton inspiration et de ton expiration en fonction de cela, en respectant tes capacités.</p>' +
         '<p>L’idéal est de faire la respiration Équilibre 3 fois par jour, et les autres en fonction des ressentis et des besoins.</p>' +
@@ -77,18 +77,18 @@
 
   var PRESELECTIONS = [
     { id: 'ralentir', nom: 'Ralentir', rythme: '4 / 6', icone: 'ralentir', mode: 'simple', inspire: 4, expire: 6 },
-    { id: 'calme', nom: 'Retrouver le calme', rythme: '4 / 6 → 5 / 5', icone: 'retrouver-calme', mode: 'calme' },
+    { id: 'calme', nom: 'Retrouver le calme', rythme: '4 / 6 → 5 / 5', icone: 'retrouver-calme', mode: 'calme' },
     { id: 'equilibre', nom: 'Équilibre', rythme: '5 / 5', icone: 'equilibre', mode: 'simple', inspire: 5, expire: 5 },
-    { id: 'dynamisme', nom: 'Retrouver du dynamisme', rythme: '6 / 4 → 5 / 5', icone: 'retrouver-dynamisme', mode: 'dynamisme' },
+    { id: 'dynamisme', nom: 'Retrouver du dynamisme', rythme: '6 / 4 → 5 / 5', icone: 'retrouver-dynamisme', mode: 'dynamisme' },
     { id: 'dynamiser', nom: 'Dynamiser', rythme: '6 / 4', icone: 'dynamiser', mode: 'simple', inspire: 6, expire: 4 }
   ];
 
   var AVANTAGES = [
     'La durée de ta séance, de 1 à 20 minutes',
-    'Ton rythme, de 2 à 8 secondes pour inspirer et pour expirer',
+    'Ton rythme, de 2 à 8 secondes pour inspirer et pour expirer',
     'Commencer par l’expiration',
     'Les préréglages Ralentir et Dynamiser',
-    'Les enchaînements Retrouver le calme et Retrouver du dynamisme',
+    'Les enchaînements Retrouver le calme et Retrouver du dynamisme',
     'Tes propres étapes avec Personnaliser',
     'Le bâton de pluie qui accompagne ton souffle'
   ];
@@ -142,7 +142,7 @@
     diapo: 0,
     reglages: {
       mode: 'simple', durationMin: 5, inhaleSec: 5, exhaleSec: 5, startWithInhale: true,
-      etapes: [{ durationMin: 2.5, inhaleSec: 4, exhaleSec: 6 }, { durationMin: 2.5, inhaleSec: 5, exhaleSec: 5 }]
+      etapes: lireEtapes() || [{ durationMin: 2.5, inhaleSec: 4, exhaleSec: 6 }, { durationMin: 2.5, inhaleSec: 5, exhaleSec: 5 }]
     },
     seance: null,
     relecture: false,
@@ -153,6 +153,23 @@
     installation: null,
     verrouEcran: null
   };
+
+  // Personnaliser : l'enchaînement est gardé sur le téléphone, on le retrouve tel qu'on l'a laissé,
+  // même après avoir fermé l'appli (Yoann, 28 nov. 2026). Les préréglages, eux, restent tels quels.
+  function lireEtapes() {
+    try {
+      var e = JSON.parse(localStorage.getItem('mon-oxygene-etapes') || 'null');
+      if (!Array.isArray(e) || e.length < 2 || e.length > 50) return null;
+      var valide = e.every(function (x) {
+        return x && Number(x.inhaleSec) >= 2 && Number(x.inhaleSec) <= 8 && Number(x.exhaleSec) >= 2 && Number(x.exhaleSec) <= 8 &&
+          Number(x.durationMin) > 0 && Number(x.durationMin) <= 20;
+      });
+      return valide ? e.map(function (x) { return { durationMin: Number(x.durationMin), inhaleSec: Number(x.inhaleSec), exhaleSec: Number(x.exhaleSec) }; }) : null;
+    } catch (_) { return null; }
+  }
+  function enregistrerEtapes() {
+    try { localStorage.setItem('mon-oxygene-etapes', JSON.stringify(etat.reglages.etapes)); } catch (_) {}
+  }
 
   function reglagesEnCours() { return Plus.actif ? etat.reglages : GRATUIT; }
 
@@ -219,20 +236,31 @@
       '</div>';
     }
     var html = ligne('Durée de la séance', compteur('durationMin', r.durationMin, r.durationMin + ' min', 1, 20, verrouille));
+    // Les enchaînements gardent les mêmes lignes Inspiration et Expiration que les autres préréglages :
+    // l'écran ne bouge pas quand on passe de l'un à l'autre (Yoann, 28 nov. 2026).
     if (r.mode === 'calme' || r.mode === 'dynamisme') {
-      var texte = r.mode === 'calme' ? '4 / 6 puis 5 / 5' : '6 / 4 puis 5 / 5';
-      return html + ligne('Rythme', '<span class="rythme-fixe">' + texte + '</span>');
+      var inspire = r.mode === 'calme' ? '4 s puis 5 s' : '6 s puis 5 s';
+      var expire = r.mode === 'calme' ? '6 s puis 5 s' : '4 s puis 5 s';
+      return html +
+        ligne('Inspiration', '<span class="rythme-fixe">' + inspire + '</span>') +
+        ligne('Expiration', '<span class="rythme-fixe">' + expire + '</span>');
     }
     return html +
       ligne('Inspiration', compteur('inhaleSec', r.inhaleSec, R.formaterDuree(r.inhaleSec), 2, 8, verrouille)) +
       ligne('Expiration', compteur('exhaleSec', r.exhaleSec, R.formaterDuree(r.exhaleSec), 2, 8, verrouille));
   }
 
+  // Le texte d'un bouton prend toujours la place de sa version la plus large en gras (style.css, .texte-fixe) :
+  // choisir un bouton, ou passer de « Activé » à « Sans son », ne décale rien à côté.
+  function texteFixe(texte, a, b) {
+    return '<span class="texte-fixe" data-a="' + (a || texte) + '" data-b="' + (b || texte) + '">' + texte + '</span>';
+  }
+
   function ligneDebut(r, verrouille) {
     var inspire = r.startWithInhale;
     function pilule(valeur, texte, actif) {
-      if (verrouille && !actif) return '<button class="pilule verrouillee" data-action="plus-requis">' + ICONES.cadenas + texte + '</button>';
-      return '<button class="pilule' + (actif ? ' active' : '') + '" data-action="debut" data-valeur="' + valeur + '" aria-pressed="' + actif + '">' + texte + '</button>';
+      if (verrouille && !actif) return '<button class="pilule verrouillee" data-action="plus-requis">' + ICONES.cadenas + texteFixe(texte) + '</button>';
+      return '<button class="pilule' + (actif ? ' active' : '') + '" data-action="debut" data-valeur="' + valeur + '" aria-pressed="' + actif + '">' + texteFixe(texte) + '</button>';
     }
     return ligne('Commencer par', '<div class="choix-debut">' + pilule('inspire', 'Inspire', inspire) + pilule('expire', 'Expire', !inspire) + '</div>');
   }
@@ -268,7 +296,7 @@
   function pastillePerso(r, verrouille) {
     var actif = r.mode === 'perso';
     return '<button class="pilule pastille-perso' + (actif ? ' active' : '') + (verrouille ? ' verrouillee' : '') + '" data-action="' + (verrouille ? 'plus-requis' : 'perso') + '" aria-pressed="' + actif + '">' +
-      (verrouille ? ICONES.cadenas : ICONES.personnaliser) + 'Personnaliser</button>';
+      (verrouille ? ICONES.cadenas : ICONES.personnaliser) + texteFixe('Personnaliser') + '</button>';
   }
 
   function ligneBaton(verrouille) {
@@ -278,7 +306,7 @@
     var pourcent = Math.round(Baton.volume * 100);
     return ligne('Bâton de pluie',
       '<div class="baton' + (Baton.actif ? '' : ' eteint') + '">' +
-        '<button class="pilule' + (Baton.actif ? ' active' : '') + '" data-action="baton-basculer" aria-pressed="' + Baton.actif + '">' + (Baton.actif ? 'Activé' : 'Sans son') + '</button>' +
+        '<button class="pilule' + (Baton.actif ? ' active' : '') + '" data-action="baton-basculer" aria-pressed="' + Baton.actif + '">' + texteFixe(Baton.actif ? 'Activé' : 'Sans son', 'Activé', 'Sans son') + '</button>' +
         '<input class="baton-volume" type="range" min="0" max="100" step="1" style="--rempli:' + pourcent + '%" value="' + pourcent + '" aria-label="Volume du bâton de pluie">' +
         '<span class="baton-pourcent">' + pourcent + '&nbsp;%</span>' +
       '</div>', 'ligne-baton');
@@ -299,7 +327,7 @@
       '<div class="panneau panneau-accueil" data-ajuster>' +
         '<div class="surtitre">Prendre un temps pour soi</div>' +
         '<h1 class="grand-titre">Mon Oxygène</h1>' +
-        '<p class="accueil-texte">Un espace de respiration guidée que tu peux installer simplement sur ton téléphone, puis retrouver comme une application.</p>' +
+        '<p class="accueil-texte">Un espace de respiration guidée que tu peux installer simplement sur ton téléphone, puis retrouver comme une application.</p>' +
         '<div class="accueil-boutons">' +
           '<button class="bouton-principal" data-action="installer">Installer Mon Oxygène</button>' +
           '<button class="bouton-secondaire" data-action="ouvrir">Ouvrir l’application</button>' +
@@ -419,7 +447,7 @@
         (g.aVie ? '' : '<button class="bouton-secondaire" data-action="gerer">Gérer mon abonnement</button>');
     }
     if (!Plus.android) {
-      return '<p class="plus-info">L’abonnement se prend dans l’appli Android Mon Oxygène, sur Google Play.</p>';
+      return '<p class="plus-info">L’abonnement se prend dans l’appli Android Mon Oxygène, sur Google Play.</p>';
     }
     if (!g.pret) {
       return g.erreur
@@ -435,15 +463,19 @@
     }
     if (!html) html = '<p class="plus-info">Les offres arrivent très bientôt.</p>';
     if (g.enAttente) html += '<p class="plus-info">Ton paiement est en attente de validation par Google Play.</p>';
-    if (abonnement) html += '<p class="mentions">Renouvellement automatique, sans engagement : tu peux annuler à tout moment dans Google Play, rubrique Abonnements. L’essai gratuit est réservé à une première souscription.</p>';
-    return '<div class="offres">' + html + '</div><button class="lien" data-action="restaurer">Restaurer mes achats</button>';
+    if (abonnement) html += '<p class="mentions">Renouvellement automatique, sans engagement : tu peux annuler à tout moment dans Google Play, rubrique Abonnements. L’essai gratuit est réservé à une première souscription.</p>';
+    return '<div class="offres">' + html + '</div>';
   }
 
   function fenetrePlus() {
     var avantages = '';
     for (var i = 0; i < AVANTAGES.length; i++) avantages += '<li>' + ICONES.coche + '<span>' + AVANTAGES[i] + '</span></li>';
-    // « Qui suis-je ? » : sa carte, calée en bas à gauche de la fenêtre (27 nov. 2026)
-    avantages += '<li class="carte-qui" data-action="ouvrir-qui" role="button" tabindex="0"><img src="./assets/logo-hetre-enfant.png" alt=""><div><strong>Qui suis-je ?</strong><span>Yoann · Prendre soin de son Hêtre</span></div></li>';
+    // « Qui suis-je ? » : sa carte, calée en bas à droite de la fenêtre (choix de Yoann, 28 nov. 2026)
+    // les deux politiques, toujours visibles en bas de la fenêtre (en bas à gauche ; avec ou sans offres, avec ou sans code)
+    // « Restaurer mes achats » rejoint les deux politiques en bas à gauche (quand les offres Google Play sont là)
+    var restaurer = (!Plus.actif && Plus.android && Plus.google.pret) ? '<button class="lien" data-action="restaurer">Restaurer mes achats</button>' : '';
+    var liensPolitiques = '<p class="mentions mentions-liens"><a href="' + CONDITIONS + '" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="' + CONFIDENTIALITE + '" target="_blank" rel="noopener">Politique de confidentialité</a></p>';
+    var carteQui = '<div class="carte-qui" data-action="ouvrir-qui" role="button" tabindex="0"><img src="./assets/logo-hetre-enfant.png" alt=""><div><strong>Qui suis-je ?</strong><span>Yoann · Prendre soin de son Hêtre</span></div></div>';
     var code = '';
     if (!Plus.actif || Plus.source === 'cadeau') {
       code = '<div class="code">' +
@@ -451,7 +483,9 @@
         '<div class="code-ligne"><input id="codeCadeau" placeholder="OXY-…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + etat.codeSaisi.replace(/"/g, '&quot;') + '">' +
         '<button class="bouton-principal" data-action="activer-code">Activer</button></div>' +
         (etat.messageCode ? '<p class="code-message' + (etat.messageCode.ok ? ' reussi' : '') + '">' + etat.messageCode.message + '</p>'
-          : Plus.messageCadeau && !Plus.actif ? '<p class="code-message">' + Plus.messageCadeau + '</p>' : '') +
+          : Plus.messageCadeau && !Plus.actif ? '<p class="code-message">' + Plus.messageCadeau + '</p>'
+          // la ligne du message est gardée même vide : la fenêtre ne change pas de taille quand un message apparaît
+          : '<p class="code-message vide" aria-hidden="true">&nbsp;</p>') +
       '</div>';
     }
     return '<div class="voile" data-action="fermer-plus-fond">' +
@@ -459,10 +493,10 @@
         '<button class="fermer" data-action="fermer-plus" aria-label="Fermer">×</button>' +
         '<header class="plus-tete">' + ICONES.etoile + '<div><h2>Mon Oxygène Plus</h2><p>Ta respiration, entièrement à ta mesure.</p></div></header>' +
         '<div class="plus-corps">' +
-          '<ul class="avantages">' + avantages + '</ul>' +
+          '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul>' + restaurer + liensPolitiques + '</div>' +
           '<div class="plus-actions">' + zoneOffres() + code +
             // les deux politiques, toujours visibles en bas de la fenêtre (avec ou sans offres, avec ou sans code)
-            '<p class="mentions mentions-liens"><a href="' + CONDITIONS + '" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="' + CONFIDENTIALITE + '" target="_blank" rel="noopener">Politique de confidentialité</a></p>' +
+            carteQui +
           '</div>' +
         '</div>' +
       '</div></div>';
@@ -552,6 +586,20 @@
 
   // ---------- Affichage et ajustement à l'écran ----------
 
+  // Typographie française sur tout ce qui s'affiche : une espace insécable avant : ; ! ? » et après «,
+  // pour que ces signes ne se retrouvent jamais seuls en début ou en fin de ligne (Yoann, 28 nov. 2026).
+  // Seul le texte est touché (jamais les attributs ni le code de la page).
+  function typoFrancaise(texte) {
+    return texte.replace(/ ([:;!?\u00bb])/g, '\u00a0$1').replace(/\u00ab /g, '\u00ab\u00a0');
+  }
+  function appliquerTypo(racine) {
+    var marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), noeud;
+    while ((noeud = marcheur.nextNode())) {
+      var avant = noeud.nodeValue, apres = typoFrancaise(avant);
+      if (apres !== avant) noeud.nodeValue = apres;
+    }
+  }
+
   function afficher() {
     annulerImage();
     var html = '';
@@ -562,6 +610,7 @@
     if (etat.plusOuvert && etat.ecran !== 'seance') html += fenetrePlus();
     if (etat.quiOuvert && etat.plusOuvert && etat.ecran !== 'seance') html += fenetreQui();
     app.innerHTML = html;
+    appliquerTypo(app);
     ajuster();
     if (etat.ecran === 'seance') animer(performance.now());
   }
@@ -600,7 +649,14 @@
   // la prairie prolongée vers le bas. L’arbre garde sa taille, ses racines juste au-dessus du cadre (38 % de la hauteur).
   var ARBRE_DEBOUT = 0.38, DEBOUT = { largeur: 1968, hauteur: 2230, troncX: 520 + 297, racineY: 749 };
   function estDebout() { return window.innerHeight > window.innerWidth && window.innerWidth >= 600; }
+  // Téléphones moins hauts (360 à 400 px couchés : la plupart des Samsung, les iPhone) : le cadre blanc commence
+  // un peu plus tôt (36 % au lieu de 39 %) pour que les explications tiennent sans défiler, et l'arbre se décale
+  // d'autant vers la gauche pour garder le même espace avec le cadre (Yoann, 28 nov. 2026).
+  var HAUTEUR_ECRAN_BAS = 400, DECALAGE_ECRAN_BAS = 0.03;
+  function ecranBas() { return window.innerHeight <= HAUTEUR_ECRAN_BAS && !estDebout(); }
+
   function cadrerArbre() {
+    document.documentElement.classList.toggle('ecran-bas', ecranBas());
     var fonds = app.querySelectorAll('.fond-arbre');
     for (var i = 0; i < fonds.length; i++) {
       var W = fonds[i].clientWidth, H = fonds[i].clientHeight;
@@ -619,7 +675,8 @@
       var hauteurImage = 0.75 * W * z;
       var y = hauteurImage > H + 0.5 ? (MILIEU_ARBRE * hauteurImage - H / 2) / (hauteurImage - H) : 0.5;
       fonds[i].style.backgroundSize = (z * 100).toFixed(2) + '% auto';
-      fonds[i].style.backgroundPosition = '50% ' + (R.bornes(y, 0, 1) * 100).toFixed(2) + '%';
+      var decale = ecranBas() ? DECALAGE_ECRAN_BAS * W : 0;
+      fonds[i].style.backgroundPosition = (decale ? 'calc(50% - ' + decale.toFixed(1) + 'px)' : '50%') + ' ' + (R.bornes(y, 0, 1) * 100).toFixed(2) + '%';
     }
   }
 
@@ -762,6 +819,9 @@
       // le texte grandit pour bien remplir la page (jusqu'à 80 % du titre), ou rapetisse si la page est chargée.
       var plafond = 0;
       if (el.classList.contains('panneau-intro')) {
+        // une page qui défilait (affichage précédent) ne doit pas fausser les mesures : sinon tout paraît tenir
+        // et le texte des autres pages grossit (pages Inspiration / Expiration plus grosses sur petit téléphone)
+        el.classList.remove('defile');
         var commune = tailleCommuneIntro(el);
         var sur = el.querySelector('.surtitre'), grand = el.querySelector('.grand-titre');
         sur.style.fontSize = ''; grand.style.fontSize = '';
@@ -779,6 +839,10 @@
         // au-dessus de la page la plus chargée ; le reste de la place est rempli en aérant les lignes (remplirPage).
         plafond = Math.min(plafond, texteMiniIntro(el, plafond) * ECART_TEXTE_INTRO);
       }
+      // Réglages en « Personnaliser » : tout est calculé avec les trois lignes habituelles (Durée, Inspiration, Expiration),
+      // puis l'enchaînement prend exactement leur place : rien ne bouge quand on choisit Personnaliser
+      // ou qu'on ajoute une étape ; s'il y a beaucoup d'étapes, elles défilent dans leur cadre (Yoann, 28 nov. 2026).
+      var persoGarde = el.classList.contains('panneau-reglages') ? mettreLignesDeReference(el) : null;
       el.style.fontSize = '';
       var taille = plafond || parseFloat(getComputedStyle(el).fontSize);
       if (plafond) el.style.fontSize = taille + 'px';
@@ -809,7 +873,10 @@
         if (plafond && el.querySelector('.carte-souffle, .trois-cartes, .citation-fin')) egaliserBlocs(el);
         else if (plafond) remplirPage(el);
       }
-      if (el.classList.contains('panneau-reglages')) equilibrerReglages(el);
+      if (el.classList.contains('panneau-reglages')) {
+        equilibrerReglages(el);
+        if (persoGarde) remettreEnchainement(persoGarde);
+      }
     }
     placerMarque();
     eviterCamera();
@@ -900,6 +967,38 @@
 
   // Réglages : l'écart entre « Préréglages de respiration : » et les cases est le même qu'entre les cases
   // et « Commencer ma séance » (choix de Yoann, 26 nov. 2026). La place en trop aère les lignes de réglages.
+  function mettreLignesDeReference(el) {
+    var zone = el.querySelector('.zone-respiration');
+    if (!zone) return null;
+    zone.style.height = '';
+    zone.classList.remove('zone-fixe');
+    // (aussi pour Retrouver le calme / du dynamisme : sans les boutons − +, la taille serait calculée un peu plus grande)
+    if (!zone.querySelector('.enchainement, .rythme-fixe')) return null;
+    var html = zone.innerHTML;
+    zone.innerHTML = lignesRespiration({ mode: 'simple', durationMin: 5, inhaleSec: 5, exhaleSec: 5 }, false);
+    return { zone: zone, html: html };
+  }
+  function remettreEnchainement(garde) {
+    var hauteur = garde.zone.offsetHeight;
+    // chaque ligne garde aussi sa hauteur (avec les boutons − +, une ligne est un peu plus haute qu'avec « 4 s puis 5 s ») :
+    // les traits entre les lignes restent exactement à leur place
+    var hauteurs = Array.prototype.map.call(garde.zone.querySelectorAll('.ligne'), function (l) { return l.getBoundingClientRect().height; });
+    garde.zone.innerHTML = garde.html;
+    garde.zone.style.height = hauteur + 'px';
+    garde.zone.classList.add('zone-fixe');
+    var lignes = garde.zone.querySelectorAll('.ligne');
+    if (lignes.length === hauteurs.length) Array.prototype.forEach.call(lignes, function (l, i) { l.style.height = hauteurs[i] + 'px'; });
+    // la liste des étapes reste là où on l'a laissée ; après « + Ajouter une étape », elle montre la nouvelle
+    var etapes = garde.zone.querySelector('.etapes');
+    if (etapes) {
+      // toutes les étapes se voient : la liste ne glisse pas (seules les zones de toucher des boutons dépassent)
+      var derniere = etapes.lastElementChild;
+      var toutVisible = !derniere || derniere.getBoundingClientRect().bottom <= etapes.getBoundingClientRect().bottom + 0.5;
+      etapes.style.overflowY = toutVisible ? 'hidden' : '';
+      etapes.scrollTop = toutVisible ? 0 : (etat.defilementEtapes || 0);
+    }
+  }
+
   function equilibrerReglages(el) {
     var tete = el.querySelector('.choix-tete'), tuiles = el.querySelector('.tuiles'), bouton = el.querySelector('.bouton-commencer');
     if (!tete || !tuiles || !bouton) return;
@@ -999,6 +1098,8 @@
       p.innerHTML = p.dataset.texte;
       if (!lier) return;
       var largeur = p.getBoundingClientRect().width;
+      // une page déjà trop pleine (elle défilera) garde aussi ses derniers mots liés
+      var dejaPlein = deborde(el);
       // texte justifié : on ne lie que les deux derniers mots (en lier plus ferait de grands trous dans la ligne d'avant)
       var maxi = getComputedStyle(p).textAlign === 'justify' ? 1 : 3;
       for (var n = 1; n <= maxi; n++) {
@@ -1008,7 +1109,7 @@
         if (der.droite - der.gauche >= largeur * 0.22) return;
         var avantLien = p.innerHTML;
         p.innerHTML = lierDerniersMots(p.dataset.texte, n);
-        if (deborde(el)) { p.innerHTML = avantLien; return; }
+        if (!dejaPlein && deborde(el)) { p.innerHTML = avantLien; return; }
       }
     });
   }
@@ -1089,7 +1190,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { memoireIntro.cle = ''; memoireTexte.cle = ''; ajuster(); });
 
   function montrerToast(message) {
-    toast.textContent = message;
+    toast.textContent = typoFrancaise(message);
     toast.classList.add('visible');
     clearTimeout(montrerToast.minuterie);
     montrerToast.minuterie = setTimeout(function () { toast.classList.remove('visible'); }, 2600);
@@ -1097,14 +1198,25 @@
 
   // ---------- Séance ----------
 
+  // Pendant toute la séance, l'écran reste allumé, sans baisser sa luminosité ni se verrouiller (Yoann, 28 nov. 2026).
+  // Dans l'appli Android : directement par Android (garderAllume), sans dépendre de la version du téléphone.
+  // Sur le site (iPhone, ordinateur) : par le navigateur, redemandé à chaque retour dans l'appli.
+  function ecranAndroid(allume) {
+    try { if (window.MonOxygeneEcran && typeof MonOxygeneEcran.garderAllume === 'function') MonOxygeneEcran.garderAllume(allume); } catch (_) {}
+  }
   function demanderVerrou() {
+    ecranAndroid(true);
     try {
-      if ('wakeLock' in navigator) {
-        navigator.wakeLock.request('screen').then(function (v) { etat.verrouEcran = v; }).catch(function () {});
+      if ('wakeLock' in navigator && !(etat.verrouEcran && !etat.verrouEcran.released)) {
+        navigator.wakeLock.request('screen').then(function (v) {
+          if (etat.ecran !== 'seance') { try { v.release(); } catch (_) {} return; }
+          etat.verrouEcran = v;
+        }).catch(function () {});
       }
     } catch (_) {}
   }
   function libererVerrou() {
+    ecranAndroid(false);
     if (etat.verrouEcran) {
       try { etat.verrouEcran.release().catch(function () {}); } catch (_) {}
       etat.verrouEcran = null;
@@ -1257,9 +1369,31 @@
     s.image = requestAnimationFrame(animer);
   }
 
+  // Appli réduite, appel, écran éteint : la séance se met en pause (Yoann, 28 nov. 2026) ; on la reprend avec le bouton lecture.
+  function mettreEnPause() {
+    if (etat.ecran === 'seance' && etat.seance && !etat.seance.enPause) basculerPause();
+  }
+  window.MonOxygenePause = mettreEnPause; // appelé aussi par l'appli Android quand elle passe en arrière-plan
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && etat.ecran === 'seance' && !etat.verrouEcran) demanderVerrou();
+    if (document.visibilityState === 'hidden') mettreEnPause();
+    else if (etat.ecran === 'seance') demanderVerrou();
   });
+  window.addEventListener('pagehide', mettreEnPause);
+
+  // Bouton (ou geste) « retour » d'Android : il ne fait jamais quitter l'appli (Yoann, 28 nov. 2026).
+  // Il ferme la fenêtre ouverte, revient à la page d'avant dans les explications, met la séance en pause ;
+  // sur l'écran des réglages, il ne fait rien. Il passe par les mêmes actions que les boutons de l'écran.
+  window.MonOxygeneRetour = function () {
+    var faire = function (nom) { var b = document.createElement('button'); b.setAttribute('data-action', nom); action(b); };
+    if (etat.quiOuvert && etat.plusOuvert) faire('fermer-qui');
+    else if (etat.plusOuvert) faire('fermer-plus');
+    else if (etat.ecran === 'seance') mettreEnPause();
+    else if (etat.ecran === 'intro') {
+      if (etat.diapo > 0) faire('precedent');
+      else if (etat.relecture) faire('fermer-intro');
+    }
+    return true;
+  };
 
   // ---------- Réglages ----------
 
@@ -1288,7 +1422,8 @@
     for (var i = 0; i < PRESELECTIONS.length; i++) {
       var p = PRESELECTIONS[i];
       if (p.id !== id) continue;
-      if (r.mode === 'perso') r.durationMin = Math.max(1, Math.min(20, Math.round(r.durationMin)));
+      // en revenant de Personnaliser : la durée d'avant (pas le total des étapes)
+      if (r.mode === 'perso') r.durationMin = r.dureeAvantPerso || Math.max(1, Math.min(20, Math.round(r.durationMin)));
       r.mode = p.mode;
       if (p.mode === 'simple') { r.inhaleSec = p.inspire; r.exhaleSec = p.expire; }
     }
@@ -1318,16 +1453,21 @@
       case 'preselection': if (!Plus.actif) return ouvrirPlus(); choisirPreselection(d.id); break;
       case 'perso':
         if (!Plus.actif) return ouvrirPlus();
+        // on garde la durée choisie avant, pour la retrouver en revenant sur un préréglage
+        if (etat.reglages.mode !== 'perso') etat.reglages.dureeAvantPerso = etat.reglages.durationMin;
         etat.reglages.mode = 'perso';
         etat.reglages.durationMin = dureeTotaleEtapes(etat.reglages.etapes) / 60;
         break;
-      case 'etape-pas': changerEtape(Number(d.index), d.cle, Number(d.sens)); break;
+      case 'etape-pas': changerEtape(Number(d.index), d.cle, Number(d.sens)); enregistrerEtapes(); break;
       case 'etape-retirer':
         if (etat.reglages.etapes.length > 2) etat.reglages.etapes.splice(Number(d.index), 1);
         etat.reglages.durationMin = dureeTotaleEtapes(etat.reglages.etapes) / 60;
+        enregistrerEtapes();
         break;
       case 'etape-ajouter':
         etat.reglages.etapes.push({ durationMin: 1, inhaleSec: 5, exhaleSec: 5 });
+        etat.defilementEtapes = 1e6;
+        enregistrerEtapes();
         etat.reglages.durationMin = dureeTotaleEtapes(etat.reglages.etapes) / 60;
         break;
       case 'baton-basculer':
@@ -1387,6 +1527,11 @@
     }
     action(cible);
   });
+
+  // la place du défilement de la liste des étapes (Personnaliser), gardée d'un affichage à l'autre
+  app.addEventListener('scroll', function (evenement) {
+    if (evenement.target.classList && evenement.target.classList.contains('etapes')) etat.defilementEtapes = evenement.target.scrollTop;
+  }, true);
 
   app.addEventListener('input', function (evenement) {
     var cible = evenement.target;

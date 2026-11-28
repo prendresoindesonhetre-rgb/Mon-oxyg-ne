@@ -27,6 +27,28 @@
     if (p.montee) return { x: VAGUE.creux1 + p.q * (VAGUE.sommet - VAGUE.creux1), yCreux: VAGUE.yCreux1, srcParSec: (VAGUE.sommet - VAGUE.creux1) / p.duree };
     return { x: VAGUE.sommet + p.q * (VAGUE.creux2 - VAGUE.sommet), yCreux: VAGUE.yCreux2, srcParSec: (VAGUE.creux2 - VAGUE.sommet) / p.duree };
   }
+  // Quel instant correspond à un point de l'écran situé à dx pixels du milieu (où est le lotus) ?
+  // Une vague (un cycle) prend toujours le quart de la largeur, même quand le rythme change d'une étape à l'autre
+  // (Personnaliser) : on avance étape par étape, chacune à sa propre vitesse — la courbe glisse sans saut
+  // (Yoann, 28 nov. 2026). Avec un seul rythme, c'est exactement le dessin d'avant.
+  function instantPour(plan, t, dx, largeurCycle) {
+    var i = R.rythmeA(plan, t).index, tt = t, reste = dx, e, vitesse, borne, dispo;
+    for (var garde = 0; garde < 200; garde++) {
+      e = plan[i]; vitesse = largeurCycle / (Number(e.inhaleSec) + Number(e.exhaleSec));
+      if (reste >= 0) {
+        borne = i < plan.length - 1 ? e.endSec : Infinity;
+        dispo = (borne - tt) * vitesse;
+        if (reste <= dispo) return tt + reste / vitesse;
+        reste -= dispo; tt = borne; i++;
+      } else {
+        borne = i > 0 ? e.startSec : -Infinity;
+        dispo = (tt - borne) * vitesse;
+        if (-reste <= dispo) return tt + reste / vitesse;
+        reste += dispo; tt = borne; i--;
+      }
+    }
+    return tt;
+  }
   function versEcran(yImage, yCreux, H) { return (HAUT + (yImage - VAGUE.ySommet) / (yCreux - VAGUE.ySommet) * (BAS - HAUT)) * H; }
 
   // Dessine la ligne sur le canvas ; renvoie la hauteur du trait au milieu (en fraction de la hauteur), pour le lotus.
@@ -36,12 +58,13 @@
     if (toile.width !== W || toile.height !== H) { toile.width = W; toile.height = H; }
     var ctx = toile.getContext('2d');
     ctx.clearRect(0, 0, W, H);
-    var r = R.rythmeA(plan, t);
-    var pps = W / (NB_VAGUES * (r.inhaleSec + r.exhaleSec)), milieu = W / 2;
+    var largeurCycle = W / NB_VAGUES, milieu = W / 2;
     if (image.complete && image.naturalWidth) {
       var pas = Math.max(1, Math.round(2 * ratio));
       for (var x = 0; x < W; x += pas) {
-        var p = point(plan, t + (x + pas / 2 - milieu) / pps, debutInspire);
+        var instant = instantPour(plan, t, x + pas / 2 - milieu, largeurCycle);
+        var rx = R.rythmeA(plan, instant), pps = largeurCycle / (rx.inhaleSec + rx.exhaleSec);
+        var p = point(plan, instant, debutInspire);
         var yc = hauteurProfil(p.x), Y = versEcran(yc, p.yCreux, H);
         var sv = (BAS - HAUT) * H / (p.yCreux - VAGUE.ySommet);
         var largeurSrc = Math.max(0.5, p.srcParSec * pas / pps);

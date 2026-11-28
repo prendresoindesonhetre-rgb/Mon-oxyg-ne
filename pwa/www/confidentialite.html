@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3effa">
+  <link rel="icon" type="image/png" href="./assets/icon-192.png">
   <title>Mon Oxygène — Politique de confidentialité</title>
   <style>
     @font-face{font-family:Ecriture;src:url(./assets/ecriture.woff2) format('woff2');font-display:swap}
@@ -66,5 +67,16 @@
   <h2>Modifications</h2>
   <p>Si cette politique change, la nouvelle version sera publiée sur cette page, avec sa date de mise à jour.</p>
 </main>
+<script>
+  // Typographie française : une espace insécable avant : ; ! ? » et après « (ces signes ne restent jamais seuls en bout de ligne).
+  var marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), noeud;
+  while ((noeud = marcheur.nextNode())) noeud.nodeValue = noeud.nodeValue.replace(/ ([:;!?\u00bb])/g, '\u00a0$1').replace(/\u00ab /g, '\u00ab\u00a0');
+  // Jamais un mot tout seul sur la dernière ligne : les deux derniers mots de chaque paragraphe restent ensemble.
+  document.querySelectorAll('main p, main li').forEach(function (e) {
+    var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n, dernier = null;
+    while ((n = w.nextNode())) if (n.textContent.trim()) dernier = n;
+    if (dernier) dernier.textContent = dernier.textContent.replace(/ (\S+\s*)$/, '\u00a0$1');
+  });
+</script>
 </body>
 </html>
