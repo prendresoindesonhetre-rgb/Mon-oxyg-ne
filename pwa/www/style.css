@@ -797,3 +797,30 @@ img.marque {
 .fenetre-plus .plus-gauche .mentions-liens { margin-top: auto; padding-top: .55em; }
 .fenetre-plus .plus-gauche .lien { align-self: flex-start; margin-top: auto; }
 .fenetre-plus .plus-gauche .lien + .mentions-liens { margin-top: .35em; padding-top: 0; }
+
+/* ---------- « Signaler un problème » (28 nov. 2026) ---------- */
+/* en bas à gauche de la fenêtre Plus : Restaurer mes achats, Signaler un problème, puis les deux politiques */
+.fenetre-plus .plus-bas { margin-top: auto; padding-top: .55em; display: flex; flex-direction: column; align-items: flex-start; gap: .35em; }
+.fenetre-plus .plus-bas .lien, .fenetre-plus .plus-bas .mentions-liens { margin: 0; padding: 0; }
+/* la fenêtre : en haut de l'écran (le clavier du téléphone prend le bas), même habit que « Qui suis-je ? » */
+.voile-signalement { z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding-top: max(2.5vh, 8px); }
+.signalement-page {
+  position: relative; width: min(92%, 44em); max-height: 94%; overflow: auto; box-sizing: border-box;
+  padding: 1em 1.4em 1em; font-size: clamp(11px, 1.15vw + 4px, 17px); color: var(--encre-texte);
+  background: linear-gradient(180deg, #fff 0%, #fcfbff 100%); border: 1px solid #e6e0f6; border-radius: 1.4em; box-shadow: 0 1em 3em rgba(79, 75, 144, .2);
+}
+.signalement-titre { margin: 0 0 .35em; padding-right: 2.2em; font-family: var(--sans); font-weight: 600; font-size: 1.4em; line-height: 1.2; color: var(--encre-titre); }
+.signalement-intro { margin: 0 0 .7em; font-size: .9em; line-height: 1.45; text-align: justify; }
+#signalementTexte {
+  display: block; width: 100%; box-sizing: border-box; min-height: 5.4em; resize: none; padding: .6em .8em;
+  border: 1px solid #d9d1f1; border-radius: .9em; font: inherit; font-size: .95em; line-height: 1.4; color: var(--encre); background: #fff;
+}
+.signalement-ligne { display: flex; gap: .5em; margin-top: .55em; }
+.signalement-ligne input {
+  flex: 1; min-width: 0; height: 2.35em; box-sizing: border-box; padding: 0 .9em;
+  border: 1px solid #d9d1f1; border-radius: 99px; font: inherit; font-size: .9em; color: var(--encre); background: #fff;
+}
+.signalement-ligne .bouton-principal { flex: none; height: 2.35em; padding: 0 1.3em; }
+.signalement-message { margin: .5em 0 0; font-size: .85em; font-weight: 600; line-height: 1.4; color: #6a4fb8; }
+.signalement-message.reussi { color: #2f8fa3; }
+.signalement-message.vide { visibility: hidden; }

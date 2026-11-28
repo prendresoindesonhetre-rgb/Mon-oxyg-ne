@@ -95,6 +95,21 @@
 
   var CONFIDENTIALITE = 'https://prendresoindesonhetre-rgb.github.io/Mon-oxyg-ne/confidentialite.html';
   var CONDITIONS = 'https://prendresoindesonhetre-rgb.github.io/Mon-oxyg-ne/conditions.html';
+  // « Signaler un problème » (Yoann, 28 nov. 2026) : le message part vers son petit programme Google
+  // (Mon-Oxygene/signalements), qui le lui envoie par e-mail depuis son Gmail. Tant que l'adresse n'est pas
+  // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
+  var URL_SIGNALEMENT = '';
+  var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
+  var VERSION_APPLI = 'v124';
+  // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
+  var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
+  function noterErreur(texte) {
+    erreursRecentes.push(new Date().toLocaleString('fr-FR') + ' — ' + String(texte).slice(0, 300));
+    erreursRecentes = erreursRecentes.slice(-5);
+    try { localStorage.setItem('mon-oxygene-erreurs', JSON.stringify(erreursRecentes)); } catch (_) {}
+  }
+  window.addEventListener('error', function (e) { noterErreur((e.message || 'erreur') + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : '')); });
+  window.addEventListener('unhandledrejection', function (e) { noterErreur('promesse : ' + ((e.reason && e.reason.message) || e.reason)); });
   // De combien le lotus est posé au-dessus de la ligne (en % de sa hauteur) : au départ (posé dans le creux),
   // puis pendant la séance (sa place la plus basse) — choix de Yoann le 18 nov. 2026.
   // Pendant « Installe-toi », on le voit posé LOTUS_ATTENTE secondes, puis il descend en LOTUS_DESCENTE secondes ;
@@ -148,6 +163,8 @@
     relecture: false,
     plusOuvert: false,
     quiOuvert: false,
+    signalementOuvert: false,
+    signalement: { texte: '', contact: '', statut: null },
     codeSaisi: '',
     messageCode: null,
     installation: null,
@@ -474,6 +491,7 @@
     // les deux politiques, toujours visibles en bas de la fenêtre (en bas à gauche ; avec ou sans offres, avec ou sans code)
     // « Restaurer mes achats » rejoint les deux politiques en bas à gauche (quand les offres Google Play sont là)
     var restaurer = (!Plus.actif && Plus.android && Plus.google.pret) ? '<button class="lien" data-action="restaurer">Restaurer mes achats</button>' : '';
+    var signaler = URL_SIGNALEMENT ? '<button class="lien" data-action="ouvrir-signalement">Signaler un problème</button>' : '';
     var liensPolitiques = '<p class="mentions mentions-liens"><a href="' + CONDITIONS + '" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="' + CONFIDENTIALITE + '" target="_blank" rel="noopener">Politique de confidentialité</a></p>';
     var carteQui = '<div class="carte-qui" data-action="ouvrir-qui" role="button" tabindex="0"><img src="./assets/logo-hetre-enfant.png" alt=""><div><strong>Qui suis-je ?</strong><span>Yoann · Prendre soin de son Hêtre</span></div></div>';
     var code = '';
@@ -493,13 +511,78 @@
         '<button class="fermer" data-action="fermer-plus" aria-label="Fermer">×</button>' +
         '<header class="plus-tete">' + ICONES.etoile + '<div><h2>Mon Oxygène Plus</h2><p>Ta respiration, entièrement à ta mesure.</p></div></header>' +
         '<div class="plus-corps">' +
-          '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul>' + restaurer + liensPolitiques + '</div>' +
+          '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul><div class="plus-bas">' + restaurer + signaler + liensPolitiques + '</div></div>' +
           '<div class="plus-actions">' + zoneOffres() + code +
             // les deux politiques, toujours visibles en bas de la fenêtre (avec ou sans offres, avec ou sans code)
             carteQui +
           '</div>' +
         '</div>' +
       '</div></div>';
+  }
+
+  function echapper(texte) { return String(texte || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  // « Signaler un problème » : on écrit, on envoie, le message arrive chez Yoann par e-mail (avec quelques détails techniques).
+  function fenetreSignalement() {
+    var s = etat.signalement;
+    var message = {
+      envoi: 'Envoi en cours…',
+      envoye: 'Merci ! Ton message est bien parti. Yoann le lira très vite.',
+      erreur: 'L’envoi n’a pas marché. Vérifie ta connexion à internet, puis réessaie.',
+      vide: 'Écris d’abord ton message.'
+    }[s.statut] || '';
+    return '<div class="voile voile-signalement" data-action="fermer-signalement-fond">' +
+      '<div class="signalement-page" role="dialog" aria-modal="true" aria-label="Signaler un problème">' +
+        '<button class="qui-fermer" data-action="fermer-signalement" aria-label="Fermer">×</button>' +
+        '<h2 class="signalement-titre">Signaler un problème</h2>' +
+        '<p class="signalement-intro">Raconte ce qui s’est passé : ce que tu faisais, ce que tu as vu. Ton message part directement chez Yoann, avec quelques détails techniques (version de l’appli, modèle de téléphone, réglages de la séance) pour l’aider à corriger.</p>' +
+        '<textarea id="signalementTexte" rows="4" maxlength="4000" placeholder="Par exemple : pendant la séance « Ralentir », le son s’est arrêté…">' + echapper(s.texte) + '</textarea>' +
+        '<div class="signalement-ligne"><input id="signalementContact" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Ton e-mail, si tu veux une réponse (facultatif)" value="' + echapper(s.contact) + '">' +
+          '<button class="bouton-principal" data-action="envoyer-signalement"' + (s.statut === 'envoi' ? ' disabled' : '') + '>Envoyer</button></div>' +
+        // la ligne du message est toujours là (invisible sans message) : la fenêtre ne change pas de taille
+        '<p class="signalement-message' + (s.statut === 'envoye' ? ' reussi' : '') + (message ? '' : ' vide') + '"' + (message ? '' : ' aria-hidden="true"') + '>' + (message || '&nbsp;') + '</p>' +
+      '</div></div>';
+  }
+
+  function decrireReglages() {
+    var r = etat.reglages;
+    if (!Plus.actif) return 'séance offerte (Équilibre 5 min)';
+    var debut = r.startWithInhale ? 'commence par inspirer' : 'commence par expirer';
+    if (r.mode === 'perso') return 'Personnaliser : ' + r.etapes.map(function (e) { return R.formaterDuree(Math.round(e.durationMin * 60)) + ' en ' + e.inhaleSec + ' / ' + e.exhaleSec; }).join(', ') + ' — ' + debut;
+    var nom = r.mode === 'calme' ? 'Retrouver le calme' : r.mode === 'dynamisme' ? 'Retrouver du dynamisme' : r.inhaleSec + ' s / ' + r.exhaleSec + ' s';
+    return nom + ', ' + r.durationMin + ' min — ' + debut;
+  }
+
+  function envoyerSignalement() {
+    var s = etat.signalement;
+    var texte = String(s.texte || '').trim();
+    if (texte.length < 3) { s.statut = 'vide'; afficher(); return; }
+    if (s.statut === 'envoi') return;
+    s.statut = 'envoi'; afficher();
+    var details = {
+      'Version': VERSION_APPLI + (window.MonOxygeneEcran ? ' (appli Android)' : ' (site)'),
+      'Téléphone': navigator.userAgent,
+      'Écran': window.innerWidth + ' × ' + window.innerHeight + ' (densité ' + (window.devicePixelRatio || 1) + ')',
+      'Mon Oxygène Plus': Plus.actif ? 'actif' + (Plus.source ? ' (' + Plus.source + ')' : '') : 'version gratuite',
+      'Réglages': decrireReglages(),
+      'Bâton de pluie': Baton.actif ? 'activé, ' + Math.round(Baton.volume * 100) + ' %' : 'sans son',
+      'Dernières erreurs techniques': erreursRecentes.length ? erreursRecentes.join(' | ') : 'aucune',
+      'Envoyé le': new Date().toLocaleString('fr-FR')
+    };
+    var corps = JSON.stringify({ jeton: JETON_SIGNALEMENT, message: texte, contact: String(s.contact || '').trim(), details: details });
+    var fini = false;
+    function terminer(ok) {
+      if (fini) return; fini = true; clearTimeout(minuterie);
+      s.statut = ok ? 'envoye' : 'erreur';
+      if (ok) s.texte = '';
+      if (etat.signalementOuvert) afficher();
+    }
+    var minuterie = setTimeout(function () { terminer(false); }, 20000);
+    // Un seul envoi, sans lire la réponse de Google (certaines WebView n'en ont pas le droit) :
+    // s'il atteint Google, le programme envoie l'e-mail ; sans connexion, il échoue et on le dit.
+    try {
+      fetch(URL_SIGNALEMENT, { method: 'POST', mode: 'no-cors', body: corps }).then(function () { terminer(true); }, function () { terminer(false); });
+    } catch (_) { terminer(false); }
   }
 
   // « Qui suis-je ? » : la page de Yoann (ses mots), ouverte depuis la fenêtre Plus
@@ -595,6 +678,7 @@
   function appliquerTypo(racine) {
     var marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), noeud;
     while ((noeud = marcheur.nextNode())) {
+      if (noeud.parentNode && noeud.parentNode.nodeName === 'TEXTAREA') continue;
       var avant = noeud.nodeValue, apres = typoFrancaise(avant);
       if (apres !== avant) noeud.nodeValue = apres;
     }
@@ -609,6 +693,7 @@
     else if (etat.ecran === 'seance') html = ecranSeance();
     if (etat.plusOuvert && etat.ecran !== 'seance') html += fenetrePlus();
     if (etat.quiOuvert && etat.plusOuvert && etat.ecran !== 'seance') html += fenetreQui();
+    if (etat.signalementOuvert && etat.plusOuvert && etat.ecran !== 'seance') html += fenetreSignalement();
     app.innerHTML = html;
     appliquerTypo(app);
     ajuster();
@@ -1385,7 +1470,8 @@
   // sur l'écran des réglages, il ne fait rien. Il passe par les mêmes actions que les boutons de l'écran.
   window.MonOxygeneRetour = function () {
     var faire = function (nom) { var b = document.createElement('button'); b.setAttribute('data-action', nom); action(b); };
-    if (etat.quiOuvert && etat.plusOuvert) faire('fermer-qui');
+    if (etat.signalementOuvert && etat.plusOuvert) faire('fermer-signalement');
+    else if (etat.quiOuvert && etat.plusOuvert) faire('fermer-qui');
     else if (etat.plusOuvert) faire('fermer-plus');
     else if (etat.ecran === 'seance') mettreEnPause();
     else if (etat.ecran === 'intro') {
@@ -1490,8 +1576,14 @@
       case 'arreter': arreterSeance(); return;
       case 'plus-requis':
       case 'ouvrir-plus': return ouvrirPlus();
-      case 'fermer-plus': etat.plusOuvert = false; etat.quiOuvert = false; etat.messageCode = null; break;
+      case 'fermer-plus': etat.plusOuvert = false; etat.quiOuvert = false; etat.signalementOuvert = false; etat.messageCode = null; break;
       case 'ouvrir-qui': etat.quiOuvert = true; break;
+      case 'ouvrir-signalement':
+        etat.signalementOuvert = true;
+        if (etat.signalement.statut !== 'envoi') etat.signalement.statut = null;
+        break;
+      case 'fermer-signalement': etat.signalementOuvert = false; break;
+      case 'envoyer-signalement': envoyerSignalement(); return;
       case 'fermer-qui': etat.quiOuvert = false; break;
       case 'acheter': Plus.acheter(Plus.google.offres[Number(d.index)]); return;
       case 'restaurer': Plus.restaurer(); return;
@@ -1522,6 +1614,12 @@
     var cible = evenement.target.closest('[data-action]');
     if (!cible || cible.disabled) return;
     // Un clic sur le voile ferme la fenêtre Plus, pas un clic à l'intérieur.
+    if (cible.getAttribute('data-action') === 'fermer-signalement-fond') {
+      if (evenement.target !== cible) return;
+      etat.signalementOuvert = false;
+      afficher();
+      return;
+    }
     if (cible.getAttribute('data-action') === 'fermer-qui-fond') {
       if (evenement.target !== cible) return;
       etat.quiOuvert = false;
@@ -1532,6 +1630,7 @@
       if (evenement.target !== cible) return;
       etat.plusOuvert = false;
       etat.quiOuvert = false;
+      etat.signalementOuvert = false;
       etat.messageCode = null;
       afficher();
       return;
@@ -1553,6 +1652,15 @@
       if (etiquette) etiquette.innerHTML = Math.round(Baton.volume * 100) + '&nbsp;%';
     } else if (cible.id === 'codeCadeau') {
       etat.codeSaisi = cible.value;
+    } else if (cible.id === 'signalementTexte') {
+      etat.signalement.texte = cible.value;
+      if (etat.signalement.statut === 'vide' || etat.signalement.statut === 'envoye') {
+        etat.signalement.statut = null;
+        var ligne = app.querySelector('.signalement-message');
+        if (ligne) { ligne.className = 'signalement-message vide'; ligne.innerHTML = '&nbsp;'; }
+      }
+    } else if (cible.id === 'signalementContact') {
+      etat.signalement.contact = cible.value;
     }
   });
 
@@ -1560,6 +1668,7 @@
     if (evenement.target.id === 'codeCadeau' && evenement.key === 'Enter') activerCode();
   });
   document.addEventListener('keydown', function (evenement) {
+    if (evenement.key === 'Escape' && etat.signalementOuvert) { etat.signalementOuvert = false; afficher(); return; }
     if (evenement.key === 'Escape' && etat.quiOuvert) { etat.quiOuvert = false; afficher(); return; }
     if (evenement.key === 'Escape' && etat.plusOuvert) { etat.plusOuvert = false; afficher(); }
     if ((evenement.key === 'Enter' || evenement.key === ' ') && evenement.target.classList && evenement.target.classList.contains('carte-qui')) { evenement.preventDefault(); action(evenement.target); }
@@ -1570,6 +1679,8 @@
     if (etat.ecran === 'reglages' || etat.plusOuvert) {
       var saisie = document.getElementById('codeCadeau');
       if (saisie) etat.codeSaisi = saisie.value;
+      var ecrit = document.getElementById('signalementTexte');
+      if (ecrit) etat.signalement.texte = ecrit.value;
       afficher();
     }
   });
