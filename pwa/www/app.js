@@ -164,7 +164,7 @@
         return x && Number(x.inhaleSec) >= 2 && Number(x.inhaleSec) <= 8 && Number(x.exhaleSec) >= 2 && Number(x.exhaleSec) <= 8 &&
           Number(x.durationMin) > 0 && Number(x.durationMin) <= 20;
       });
-      return valide ? e.map(function (x) { return { durationMin: Number(x.durationMin), inhaleSec: Number(x.inhaleSec), exhaleSec: Number(x.exhaleSec) }; }) : null;
+      return valide ? e.map(function (x) { return caleSurCycles({ durationMin: Number(x.durationMin), inhaleSec: Number(x.inhaleSec), exhaleSec: Number(x.exhaleSec) }); }) : null;
     } catch (_) { return null; }
   }
   function enregistrerEtapes() {
@@ -1403,6 +1403,16 @@
     else r[cle] = R.bornes(r[cle] + sens, 2, 8);
   }
 
+  // Une étape compte toujours un nombre entier de respirations (inspire + expire) : le rythme change à la fin
+  // d'une respiration, au creux de la vague, jamais au milieu d'un souffle (Yoann, 28 nov. 2026).
+  function caleSurCycles(e) {
+    var cycle = Math.max(4, Number(e.inhaleSec || 5) + Number(e.exhaleSec || 5));
+    var secondes = Math.round(Number(e.durationMin || 0) * 60);
+    var n = R.bornes(Math.round(secondes / cycle), 1, Math.floor(1200 / cycle));
+    e.durationMin = n * cycle / 60;
+    return e;
+  }
+
   function changerEtape(index, cle, sens) {
     var e = etat.reglages.etapes[index];
     if (!e) return;
@@ -1414,6 +1424,7 @@
     } else {
       e[cle] = R.bornes(e[cle] + sens, 2, 8);
     }
+    caleSurCycles(e);
     etat.reglages.durationMin = dureeTotaleEtapes(etat.reglages.etapes) / 60;
   }
 

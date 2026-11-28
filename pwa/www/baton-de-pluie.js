@@ -18,6 +18,7 @@
   var lecteur = null;
   var lecteurActif = null;
   var cleActive = null;
+  var sorteActive = null;
   var jeton = 0;
   var minuterieFin = null;
   var fondus = new WeakMap();
@@ -94,11 +95,13 @@
       lecteurActif = null;
     }
     if (garderCle !== true) cleActive = null;
+    sorteActive = null;
   }
 
   function jouerPhase(sorte, secondes, decalage, cle) {
     effacerMinuterieFin();
     cleActive = cle;
+    sorteActive = sorte;
     var monJeton = ++jeton;
     var audio = obtenirLecteur();
     lecteurActif = audio;
@@ -145,6 +148,31 @@
       audio.addEventListener('loadedmetadata', commencer, { once: true });
       try { audio.load(); } catch (_) {}
     }
+  }
+
+  // Changement d'étape (Personnaliser) au milieu d'un souffle : le son continue sans coupure, au même endroit
+  // de l'enregistrement ; seule sa fin est recalée pour s'éteindre pile à la fin du souffle dans le nouveau rythme
+  // (Yoann, 28 nov. 2026). Si le son était en train de baisser, il remonte doucement d'abord.
+  function prolongerPhase(secondes, decalage, cle) {
+    var audio = lecteurActif;
+    cleActive = cle;
+    effacerMinuterieFin();
+    annulerFondu(audio);
+    var monJeton = jeton;
+    var avance = bornes(Number(decalage) || 0, 0, secondes);
+    var resteMs = Math.max(0, (secondes - avance) * 1000);
+    var volumeCible = bornes(Baton.volume, 0, VOLUME_MAX);
+    var sortieMs = Math.min(FONDU_SORTIE_MS, Math.max(180, resteMs * 0.28));
+    var remonteeMs = Math.min(400, Math.max(0, resteMs - sortieMs));
+    if (audio.volume < volumeCible - 0.005 && remonteeMs > 40) fondu(audio, audio.volume, volumeCible, remonteeMs);
+    minuterieFin = setTimeout(function () {
+      if (monJeton !== jeton || lecteurActif !== audio || cleActive !== cle) return;
+      fondu(audio, audio.volume, 0, sortieMs, function () {
+        if (monJeton === jeton && lecteurActif === audio && cleActive === cle) {
+          try { audio.pause(); } catch (_) {}
+        }
+      });
+    }, Math.max(0, resteMs - sortieMs));
   }
 
   function phaseA(ecoule, plan, debutInspire) {
@@ -194,7 +222,11 @@
       if (seance.enPause) { arreter(true); return; }
       var phase = phaseA(seance.ecoule, seance.plan, seance.debutInspire);
       if (!phase) { arreter(); return; }
-      if (phase.cle !== cleActive) jouerPhase(phase.sorte, phase.duree, phase.avance, phase.cle);
+      if (phase.cle !== cleActive) {
+        var enCours = lecteurActif && !lecteurActif.paused && sorteActive === phase.sorte;
+        if (enCours && phase.avance > 0.05) prolongerPhase(phase.duree, phase.avance, phase.cle);
+        else jouerPhase(phase.sorte, phase.duree, phase.avance, phase.cle);
+      }
     },
 
     arreter: arreter,
