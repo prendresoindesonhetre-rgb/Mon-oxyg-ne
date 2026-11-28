@@ -824,3 +824,6 @@ img.marque {
 .signalement-message { margin: .5em 0 0; font-size: .85em; font-weight: 600; line-height: 1.4; color: #6a4fb8; }
 .signalement-message.reussi { color: #2f8fa3; }
 .signalement-message.vide { visibility: hidden; }
+/* les liens empilés en bas à gauche de la fenêtre Plus : la zone de toucher de chacun s'arrête au milieu de l'écart
+   qui le sépare du suivant — aucun lien ne prend le toucher de son voisin (28 nov. 2026) */
+.fenetre-plus .plus-bas .lien { --zh: calc(100% + .35em); }
