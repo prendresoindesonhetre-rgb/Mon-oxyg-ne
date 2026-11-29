@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v134';
+  var VERSION_APPLI = 'v135';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -451,13 +451,14 @@
             // les vagues étant liées, on dessine par couches (tous les reflets, puis les lignes blanches, puis les couleurs) :
             // le blanc d'une étape ne passe jamais devant la couleur de la précédente (« un petit espace blanc entre les étapes »)
             (function (ondes) {
-              return '<path class="onde-reflet" d="' + ondes.map(function (o, i) { return i ? o.d.replace(/^M/, 'L') : o.d; }).join(' ') + '"></path>' +
+              var ligne = ondes.map(function (o, i) { return i ? o.d.replace(/^M/, 'L') : o.d; }).join(' ');
+              // la couleur est UNE seule vague pour toute la ligne, découpée pile à la largeur du temps écoulé : rien de nouveau
+              // n'apparaît au changement d'étape. Avant (une vague colorée par étape, cachée jusqu'à son tour), le téléphone
+              // s'arrêtait ~0,2 s la première fois qu'il devait afficher la 2e (mesuré sur son téléphone, 29 nov. 2026)
+              return '<path class="onde-reflet" d="' + ligne + '"></path>' +
                 ondes.map(function (o) { return '<path class="onde-calme" d="' + o.d + '"></path>'; }).join('') +
-                ondes.map(function (o, i) {
-                  // la couleur est découpée pile à la largeur du temps écoulé (exact quelle que soit la hauteur des vagues)
-                  return '<clipPath id="ondeCoupe' + i + '" clipPathUnits="userSpaceOnUse"><rect class="onde-coupe" x="' + (o.x - 4).toFixed(1) + '" y="-40" width="4" height="100"></rect></clipPath>' +
-                    '<path class="onde-faite"' + (i ? ' style="visibility:hidden"' : ' id="ondeFaite"') + ' clip-path="url(#ondeCoupe' + i + ')" d="' + o.d + '"></path>';
-                }).join('');
+                '<clipPath id="ondeCoupe" clipPathUnits="userSpaceOnUse"><rect class="onde-coupe" x="-4" y="-40" width="4" height="100"></rect></clipPath>' +
+                '<path class="onde-faite" id="ondeFaite" clip-path="url(#ondeCoupe)" d="' + ligne + '"></path>';
             })(ondesDuTemps(etat.seance)) +
           '</svg>' +
           // plusieurs étapes : le rythme de chaque étape en tout petit sous sa vague, et une petite perle qui avance (idée B, 30 nov. 2026)
@@ -1737,14 +1738,14 @@
     lotus.style.transform = 'translate(-50%,' + (-50 - LOTUS_REPOS) + '%) scale(' + echelle.toFixed(4) + ')';
 
     // L'onde du temps se colore jusqu'au bout de la séance ; avec plusieurs étapes, les vagues se colorent l'une après l'autre.
-    // La couleur est découpée (clipPath) pile à la largeur du temps écoulé : la largeur suit le temps exactement, quelle que
-    // soit la hauteur des vagues (29 nov. 2026 ; avant, une longueur de trait — en retard sur les pentes raides).
-    var faites = app.querySelectorAll('.onde-faite'), coupes = app.querySelectorAll('.onde-coupe'), ondes = s.ondes || [{ debut: 0, duree: total }];
-    for (var k = 0; k < faites.length && k < ondes.length; k++) {
+    // La couleur (une seule vague pour toute la ligne) est découpée (clipPath) pile à l'endroit du temps écoulé : dans
+    // l'étape en cours, à la part de son temps (la largeur suit le temps exactement, quelle que soit la hauteur des vagues).
+    var coupe = app.querySelector('.onde-coupe'), ondes = s.ondes || [{ debut: 0, duree: total }], finCouleur = 0;
+    for (var k = 0; k < ondes.length; k++) {
       var part = Math.max(0, Math.min(1, (ecoule - ondes[k].debut) / ondes[k].duree));
-      faites[k].style.visibility = (k === 0 || part > 0) ? '' : 'hidden';
-      if (coupes[k]) coupes[k].setAttribute('width', (4 + part * (ondes[k].largeur || 1000)).toFixed(2));
+      if (k === 0 || part > 0) finCouleur = (ondes[k].x || 0) + part * (ondes[k].largeur || 1000);
     }
+    if (coupe) coupe.setAttribute('width', (4 + finCouleur).toFixed(2));
     // plusieurs étapes : le rythme de l'étape en cours plus foncé, la perle qui avance dessus (même épaisseur de trait partout)
     var perle = document.getElementById('ondePerle');
     if (perle && ondes.length > 1) {
