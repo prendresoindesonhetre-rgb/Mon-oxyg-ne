@@ -66,11 +66,11 @@
       surtitre: 'D’un outil vers une ressource',
       titre: 'Avec le temps',
       corps:
-        '<p>Au fil des séances, ta respiration t’apporte bien plus qu’une détente du moment.</p>' +
+        '<p>Au fil des séances, ta respiration t’apporte bien plus qu’un simple moment de détente.</p>' +
         '<p>Peu à peu, tu apprends à mieux te connaître, à sentir plus tôt ce qui se passe en toi, et à t’offrir un espace avant d’agir ou de réagir.</p>' +
         '<p>Ton souffle devient alors un repère naturel : un refuge intérieur que tu sauras retrouver sans effort.</p>' +
         '<p>Une manière de <strong>prendre soin de ton Être</strong> : revenir à toi avec douceur, t’écouter, et accueillir ce qui est là.</p>' +
-        '<p><strong>La respiration ne change pas forcément ce qui se passe autour de toi. Mais elle peut changer la manière dont tu le traverses et le perçois.</strong></p>' +
+        '<p><strong>La respiration ne change pas forcément ce qui se passe autour de toi. Mais elle peut changer ta manière de vivre et de percevoir les événements du quotidien.</strong></p>' +
         '<p class="citation citation-fin">Ici, tu n’as rien à réussir, rien à forcer. Laisse simplement faire, de la manière la plus juste et la plus confortable pour toi, en faisant confiance à tes ressentis.</p>'
     }
   ];
@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v128';
+  var VERSION_APPLI = 'v129';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
