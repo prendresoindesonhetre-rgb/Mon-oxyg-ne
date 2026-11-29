@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v129';
+  var VERSION_APPLI = 'v130';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -443,17 +443,68 @@
       // Le temps, posé sur l'eau comme un reflet : une petite onde qui se colore au fil de la séance
       '<div class="progression">' +
         '<div class="progression-gauche">' +
-          '<div class="rythme" id="rythme">Inspire ' + R.formaterDuree(r.inhaleSec) + ' · Expire ' + R.formaterDuree(r.exhaleSec) + '</div>' +
+          '<div class="rythme" id="rythme">' + texteRythme(etat.seance.plan, r) + '</div>' +
           '<svg class="onde" viewBox="0 0 1000 20" preserveAspectRatio="none" aria-hidden="true">' +
-            '<defs><linearGradient id="ondeCouleur" x1="0" x2="1"><stop offset="0" stop-color="#7fd0dc"></stop><stop offset=".5" stop-color="#8fb1ec"></stop><stop offset="1" stop-color="#b39be6"></stop></linearGradient></defs>' +
-            '<path class="onde-reflet" pathLength="100" d="' + CHEMIN_ONDE + '"></path>' +
-            '<path class="onde-calme" pathLength="100" d="' + CHEMIN_ONDE + '"></path>' +
-            '<path class="onde-faite" id="ondeFaite" pathLength="100" stroke-dasharray="0.5 100" d="' + CHEMIN_ONDE + '"></path>' +
+            // le dégradé court sur toute la ligne du temps (turquoise au début de la séance, lavande à la fin)
+            '<defs><linearGradient id="ondeCouleur" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#7fd0dc"></stop><stop offset=".5" stop-color="#8fb1ec"></stop><stop offset="1" stop-color="#b39be6"></stop></linearGradient></defs>' +
+            ondesDuTemps(etat.seance).map(function (o, i) {
+              return '<path class="onde-reflet" pathLength="100" d="' + o.d + '"></path>' +
+                '<path class="onde-calme" pathLength="100" d="' + o.d + '"></path>' +
+                '<path class="onde-faite"' + (i ? '' : ' id="ondeFaite"') + ' stroke-dasharray="' + (i ? '0 4000" style="visibility:hidden"' : '3 4000"') + ' d="' + o.d + '"></path>';
+            }).join('') +
           '</svg>' +
         '</div>' +
         '<div class="minuteur" id="minuteur">' + Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0') + '</div>' +
       '</div>' +
     '</section>';
+  }
+
+  // La ligne du temps en bas de la séance (Yoann, 30 nov. 2026, « une vague par étape ») : quand la séance a plusieurs
+  // étapes, la petite onde est faite d'une vague par étape — sa longueur suit la durée de l'étape, ses ondulations suivent
+  // son rythme (plus lent = plus longues), elle naît et s'éteint doucement à ses bords ; un petit espace entre deux étapes.
+  // Une seule étape : l'onde d'avant (6 ondulations très douces), inchangée.
+  function ondesDuTemps(seance) {
+    var plan = seance.plan, total = R.dureePlan(plan), n = plan.length;
+    if (n < 2) { seance.ondes = [{ debut: 0, duree: total }]; return [{ d: CHEMIN_ONDE }]; }
+    var ECART = 22, place = 1000 - ECART * (n - 1), x = 0, cycleMoyen = 0, chemins = [];
+    plan.forEach(function (e) { cycleMoyen += (e.inhaleSec + e.exhaleSec) * e.durationSec / total; });
+    seance.ondes = [];
+    plan.forEach(function (e) {
+      var largeur = place * e.durationSec / total;
+      var onde = (1000 / 6) * (e.inhaleSec + e.exhaleSec) / cycleMoyen; // longueur d'une ondulation
+      var points = Math.max(4, Math.ceil(largeur / 8)), d = '';
+      for (var k = 0; k <= points; k++) {
+        var u = largeur * k / points;
+        var bord = Math.max(0, Math.min(1, u / 16, (largeur - u) / 16)); // naissance et extinction douces
+        var douceur = bord * bord * (3 - 2 * bord);
+        var y = 10 + 3.2 * douceur * Math.sin(u / onde * Math.PI * 2);
+        d += (k ? ' L' : 'M') + (x + u).toFixed(1) + ' ' + y.toFixed(2);
+      }
+      chemins.push({ d: d });
+      seance.ondes.push({ debut: e.startSec, duree: e.durationSec });
+      x += largeur + ECART;
+    });
+    return chemins;
+  }
+  // Longueur d'un bout d'onde tel qu'il est dessiné à l'écran (en px), gardée tant que l'écran ne change pas de taille
+  function longueurOnde(chemin) {
+    var cle = window.innerWidth + 'x' + window.innerHeight;
+    if (chemin.dataset.cle === cle) return Number(chemin.dataset.lg);
+    var L = chemin.getTotalLength(), m = chemin.getScreenCTM(), N = 160, total = 0, px = 0, py = 0;
+    if (!m || !L) return 0;
+    for (var i = 0; i <= N; i++) {
+      var p = chemin.getPointAtLength(L * i / N);
+      var x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
+      if (i) total += Math.sqrt((x - px) * (x - px) + (y - py) * (y - py));
+      px = x; py = y;
+    }
+    chemin.dataset.cle = cle; chemin.dataset.lg = total.toFixed(2);
+    return total;
+  }
+  // « Étape 2 sur 3 · Inspire 5 s · Expire 5 s » (le numéro seulement s'il y a plusieurs étapes)
+  function texteRythme(plan, r) {
+    return (plan.length > 1 ? 'Étape ' + ((r.index || 0) + 1) + ' sur ' + plan.length + '   ·   ' : '') +
+      'Inspire ' + R.formaterDuree(r.inhaleSec) + '   ·   Expire ' + R.formaterDuree(r.exhaleSec);
   }
 
   function texteEssai(periode) {
@@ -472,14 +523,20 @@
     return { titre: annuel ? 'À l’année' : 'Au mois', detail: o.essai ? texteEssai(o.essai) + ', puis ' + prix : prix };
   }
 
+  // Plus actif : la phrase va dans l'en-tête de la fenêtre, entre la ligne du titre et celle du sous-titre,
+  // alignée sur la colonne de droite (Yoann, 30 nov. 2026 : « encore plus haut… entre les deux »)
+  function etatPlus() {
+    if (!Plus.actif) return '';
+    if (Plus.source === 'cadeau') {
+      return '<p class="plus-etat">' + ICONES.coche + (Plus.finCadeau ? 'Mon Oxygène Plus t’est offert jusqu’au ' + Plus.dateLisible(Plus.finCadeau) + '.' : 'Mon Oxygène Plus t’est offert à vie.') + '</p>';
+    }
+    return '<p class="plus-etat">' + ICONES.coche + 'Mon Oxygène Plus est actif. Merci pour ton soutien !</p>';
+  }
+
   function zoneOffres() {
     var g = Plus.google;
     if (Plus.actif) {
-      if (Plus.source === 'cadeau') {
-        return '<p class="plus-etat">' + ICONES.coche + (Plus.finCadeau ? 'Mon Oxygène Plus t’est offert jusqu’au ' + Plus.dateLisible(Plus.finCadeau) + '.' : 'Mon Oxygène Plus t’est offert à vie.') + '</p>';
-      }
-      return '<p class="plus-etat">' + ICONES.coche + 'Mon Oxygène Plus est actif. Merci pour ton soutien !</p>' +
-        (g.aVie ? '' : '<button class="bouton-secondaire" data-action="gerer">Gérer mon abonnement</button>');
+      return (Plus.source !== 'cadeau' && !g.aVie) ? '<button class="bouton-secondaire" data-action="gerer">Gérer mon abonnement</button>' : '';
     }
     if (!Plus.android) {
       return '<p class="plus-info">L’abonnement se prend dans l’appli Android Mon Oxygène, sur Google Play.</p>';
@@ -533,7 +590,7 @@
     return '<div class="voile" data-action="fermer-plus-fond">' +
       '<div class="panneau fenetre-plus" role="dialog" aria-modal="true" aria-label="Mon Oxygène Plus" data-ajuster>' +
         '<button class="fermer" data-action="fermer-plus" aria-label="Fermer">×</button>' +
-        '<header class="plus-tete">' + ICONES.etoile + '<div><h2>Mon Oxygène Plus</h2><p>Ta respiration, entièrement à ta mesure.</p></div></header>' +
+        '<header class="plus-tete' + (Plus.actif ? ' avec-etat' : '') + '"><div class="plus-tete-g">' + ICONES.etoile + '<div><h2>Mon Oxygène Plus</h2><p>Ta respiration, entièrement à ta mesure.</p></div></div>' + etatPlus() + '</header>' +
         '<div class="plus-corps">' +
           '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul></div>' +
           '<div class="plus-actions">' + zoneOffres() + code + '</div>' +
@@ -994,6 +1051,12 @@
         el.style.fontSize = commune + 'px';
         var tailleSur = parseFloat(getComputedStyle(sur).fontSize), tailleTitre = parseFloat(getComputedStyle(grand).fontSize);
         sur.style.fontSize = tailleSur + 'px'; grand.style.fontSize = tailleTitre + 'px';
+        // les marges et l'arrondi du cadre aussi, mesurés sur la taille commune : sinon ils suivaient la taille du texte
+        // de chaque page et le titre bougeait d'un cheveu d'une page à l'autre (Yoann, 30 nov. 2026 : « la page 1 est décalée »)
+        el.style.padding = ''; el.style.borderRadius = '';
+        var csCadre = getComputedStyle(el);
+        el.style.padding = csCadre.paddingTop + ' ' + csCadre.paddingRight + ' ' + csCadre.paddingBottom + ' ' + csCadre.paddingLeft;
+        el.style.borderRadius = csCadre.borderTopLeftRadius;
         // les boutons du bas (Précédent, points, Suivant) gardent aussi la même taille sur toutes les pages
         var nav = el.querySelector('.intro-nav'), fermer = el.querySelector('.fermer');
         if (nav) {
@@ -1108,6 +1171,13 @@
       voileS.style.top = z.ouvert ? z.haut + 'px' : '';
       voileS.style.height = z.ouvert ? z.hauteur + 'px' : '';
       voileS.style.bottom = z.ouvert ? 'auto' : '';
+      // téléphone debout : la fenêtre passe sous la caméra (trou ou encoche en haut de l'écran), jamais derrière
+      // (Yoann, 30 nov. 2026 : « Signaler un problème » était caché par son appareil photo)
+      var sousCamera = 0;
+      if (window.innerHeight > window.innerWidth) {
+        decoupesCamera().forEach(function (t) { if (t.h < window.innerHeight / 3) sousCamera = Math.max(sousCamera, t.b + 8); });
+      }
+      voileS.style.paddingTop = sousCamera ? Math.max(z.ouvert ? 8 : 12, Math.ceil(sousCamera - (z.ouvert ? z.haut : 0))) + 'px' : '';
       placerCroix(pageS.querySelector('.qui-fermer'), pageS, pageS.querySelector('.signalement-titre'), pageS.querySelector('#signalementTexte'));
       var actif = document.activeElement;
       if (z.ouvert && actif && pageS.contains(actif) && actif.scrollIntoView) actif.scrollIntoView({ block: 'nearest' });
@@ -1272,12 +1342,39 @@
 
   // S'il reste de la place, les lignes puis les paragraphes s'écartent doucement pour occuper la page ;
   // le petit reste se partage à parts égales au-dessus et en dessous du texte (style.css, .intro-texte).
+  // Le texte commence à la même hauteur sur toutes les pages (Yoann, 30 nov. 2026 : « cela ne commence pas à la même hauteur ») :
+  // le même petit écart sous le titre partout (un quart de la taille du titre, l'écart de la page la plus remplie),
+  // mesuré sur ce qu'on voit (l'encre d'un paragraphe, le bord d'un cadre).
+  function ecartSousTitre(el) { return parseFloat(getComputedStyle(el.querySelector('.grand-titre')).fontSize) * 0.5; } // 0,3 → 0,5 : « un peu trop haut » (Yoann, 30 nov. 2026)
+  // le bas des lettres du titre (sans l'interligne), pour mesurer l'écart que l'on voit
+  function basTitre(titre) {
+    var rg = document.createRange(); rg.selectNodeContents(titre);
+    var rs = [].filter.call(rg.getClientRects(), function (q) { return q.width > 1; });
+    return rs.length ? Math.max.apply(null, rs.map(function (q) { return q.bottom; })) : titre.getBoundingClientRect().bottom;
+  }
+  function hautVisible(bloc) {
+    if (bloc.nodeName === 'P' && getComputedStyle(bloc).backgroundImage === 'none' && getComputedStyle(bloc).borderTopWidth === '0px') {
+      var rg = document.createRange(); rg.selectNodeContents(bloc);
+      var rs = [].filter.call(rg.getClientRects(), function (q) { return q.width > 1; });
+      if (rs.length) return Math.min.apply(null, rs.map(function (q) { return q.top; }));
+    }
+    return bloc.getBoundingClientRect().top;
+  }
+  function calerSousTitre(el, corps) {
+    var titre = el.querySelector('.grand-titre'), premier = corps.children[0];
+    if (!titre || !premier) return;
+    var ecart = hautVisible(premier) - basTitre(titre);
+    corps.style.marginTop = (parseFloat(getComputedStyle(corps).marginTop) + ecartSousTitre(el) - ecart).toFixed(2) + 'px';
+  }
+
   function remplirPage(el) {
     var corps = el.querySelector('.intro-corps'), nav = el.querySelector('.intro-nav');
     if (!corps || !nav) return;
     corps.style.lineHeight = '';
     corps.style.removeProperty('--ecart-p');
-    corps.style.position = ''; corps.style.top = '';
+    corps.style.position = ''; corps.style.top = ''; corps.style.marginTop = '';
+    // d'abord le départ du texte, au même écart sous le titre que sur les autres pages ; la place qui reste aère le texte
+    calerSousTitre(el, corps);
     var taille = parseFloat(getComputedStyle(corps).fontSize);
     var interligne = parseFloat(getComputedStyle(corps).lineHeight) / taille;
     var libre = function () { return nav.getBoundingClientRect().top - corps.getBoundingClientRect().bottom; };
@@ -1295,13 +1392,8 @@
       if (deborde(el)) { ecart -= 0.03; corps.style.setProperty('--ecart-p', ecart.toFixed(2) + 'em'); break; }
       essais++;
     }
-    // le même espace au-dessus et au-dessous du texte (au pixel près) : le bloc glisse de la moitié de la différence
-    var titre = el.querySelector('.grand-titre'), blocs = corps.children;
-    if (titre && blocs.length) {
-      var haut = blocs[0].getBoundingClientRect().top - titre.getBoundingClientRect().bottom;
-      var bas = nav.getBoundingClientRect().top - blocs[blocs.length - 1].getBoundingClientRect().bottom;
-      if (Math.abs(haut - bas) > 0.5) { corps.style.position = 'relative'; corps.style.top = ((bas - haut) / 2).toFixed(2) + 'px'; }
-    }
+    // (avant le 30 nov. 2026, le reste se partageait au-dessus et au-dessous du texte : le départ changeait d'une page à l'autre)
+    calerSousTitre(el, corps);
   }
 
   // Un paragraphe dont la dernière ligne n'a qu'un ou deux mots (règle de Yoann : pas de mot seul en bout de ligne) :
@@ -1409,12 +1501,21 @@
     hauteur = Math.max(hauteur, hauteurPaire);
     var bas = titre.getBoundingClientRect().bottom, depart = (corps.getBoundingClientRect().top - bas) / echelle;
     var libre = (nav.getBoundingClientRect().top - bas) / echelle - hauteur;
-    var ecart = libre / (blocs.length + 1);
-    ecart = Math.max(0, ecart);
+    // 30 nov. 2026 : le premier bloc commence au même écart sous le titre que sur toutes les pages ;
+    // la place qui reste se partage à parts égales entre les blocs et au-dessus des boutons
+    var haut = (ecartSousTitre(el) - (titre.getBoundingClientRect().bottom - basTitre(titre))) / echelle;
+    // un paragraphe en premier : on vise son encre (le haut des lettres), pas sa boîte
+    if (blocs[0]) haut -= (hautVisible(blocs[0]) - blocs[0].getBoundingClientRect().top) / echelle;
+    var ecart = Math.max(0, (libre - haut) / blocs.length);
+    // « À l'inspiration » et « À l'expiration » (pages légères) : les blocs resserrés et le premier cadre un peu plus bas
+    // sous le titre — le même écart au-dessus du cadre et entre les blocs, 75 % de l’écart égal d’avant (Yoann, 30 nov. 2026)
+    if (corps.querySelector('.carte-souffle')) {
+      ecart = Math.max(0, libre / (blocs.length + 1) * 0.75); // 0,6 → 0,75 : « descends légèrement et augmente un peu les marges »
+      haut = Math.max(haut, ecart * 1.2); // un peu plus d’air au-dessus du cadre que entre les blocs, titres inchangés (Yoann, 30 nov. 2026 : 1,4 puis « remonte légèrement »)
+    }
     corps.style.gap = ecart.toFixed(2) + 'px';
-    // page chargée : le texte remonte un peu sous le titre pour garder le même écart partout
-    if (ecart >= depart) corps.style.paddingTop = (ecart - depart).toFixed(2) + 'px';
-    else corps.style.marginTop = (parseFloat(getComputedStyle(corps).marginTop) + ecart - depart).toFixed(2) + 'px';
+    if (haut >= depart) corps.style.paddingTop = (haut - depart).toFixed(2) + 'px';
+    else corps.style.marginTop = (parseFloat(getComputedStyle(corps).marginTop) + haut - depart).toFixed(2) + 'px';
   }
 
   var minuterieAjustement = 0;
@@ -1589,7 +1690,7 @@
     ecrire('phaseTitre', inspiration ? 'Inspire' : 'Expire');
     ecrire('phaseConsigne', R.consigne(s.plan, ecoule, inspiration));
     document.getElementById('phaseCompte').textContent = R.resteDePhase(s.plan, ecoule, s.debutInspire).toFixed(1) + ' s';
-    document.getElementById('rythme').textContent = 'Inspire ' + R.formaterDuree(r.inhaleSec) + '   ·   Expire ' + R.formaterDuree(r.exhaleSec);
+    document.getElementById('rythme').textContent = texteRythme(s.plan, r);
 
     // Sa ligne aquarelle ; le lotus suit le trait, au milieu de l'écran, posé juste un peu au-dessus
     var hauteur = LigneVague.dessiner(document.getElementById('toileVague'), s.plan, ecoule, s.debutInspire);
@@ -1598,8 +1699,16 @@
     lotus.style.top = (hauteur * 100).toFixed(3) + '%';
     lotus.style.transform = 'translate(-50%,' + (-50 - LOTUS_REPOS) + '%) scale(' + echelle.toFixed(4) + ')';
 
-    // L'onde du temps se colore jusqu'au bout de la séance
-    document.getElementById('ondeFaite').setAttribute('stroke-dasharray', Math.max(0.5, Math.min(1, ecoule / total) * 100).toFixed(2) + ' 100');
+    // L'onde du temps se colore jusqu'au bout de la séance ; avec plusieurs étapes, les vagues se colorent l'une après l'autre.
+    // La longueur colorée se mesure à l'écran (le trait garde son épaisseur, « non-scaling-stroke ») : avant le 30 nov. 2026,
+    // elle se comptait sur le dessin et la couleur avançait plus vite que le temps (au bout aux trois quarts de la séance).
+    var faites = app.querySelectorAll('.onde-faite'), ondes = s.ondes || [{ debut: 0, duree: total }];
+    for (var k = 0; k < faites.length && k < ondes.length; k++) {
+      var part = Math.max(0, Math.min(1, (ecoule - ondes[k].debut) / ondes[k].duree));
+      var lg = longueurOnde(faites[k]);
+      faites[k].style.visibility = (k === 0 || part > 0) ? '' : 'hidden';
+      faites[k].setAttribute('stroke-dasharray', (Math.max(k ? 0 : 0.005, part) * lg).toFixed(2) + ' ' + (lg + 20).toFixed(0));
+    }
 
     var secondes = Math.ceil(reste);
     document.getElementById('minuteur').textContent = Math.floor(secondes / 60) + ':' + String(secondes % 60).padStart(2, '0');

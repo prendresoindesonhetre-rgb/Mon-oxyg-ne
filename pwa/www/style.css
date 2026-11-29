@@ -1054,3 +1054,16 @@ img.marque {
 /* (30 nov.) les deux-points après « Mon enchaînement » et « Durée totale » : la première colonne un peu plus large */
 .enchainement-lu .etape-lue { grid-template-columns: 9.2em minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
 .g-etape { grid-template-columns: 7.2em minmax(9.4em, 1.45fr) minmax(5.8em, 1fr) minmax(5.8em, 1fr) 1.3em; }
+/* téléphone debout : sur le site (iPhone), la fenêtre « Signaler un problème » passe aussi sous l'encoche */
+@media (orientation: portrait) and (max-width: 599px) {
+  .voile-signalement { padding-top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px)); }
+}
+
+/* ---------- 30 nov. 2026, 6e tour ---------- */
+/* Fenêtre Plus active : « Mon Oxygène Plus t'est offert… » dans l'en-tête, centrée en hauteur entre la ligne du titre et celle
+   du sous-titre, son bord gauche aligné sur la colonne de droite du dessous (même grille que .plus-corps) */
+.plus-tete-g { display: flex; align-items: center; gap: .7em; min-width: 0; }
+.fenetre-plus .plus-tete .plus-etat { margin: 0; font-size: 1em; color: var(--encre); }
+@container plus (min-width: 36em) {
+  .fenetre-plus .plus-tete.avec-etat { display: grid; grid-template-columns: calc((100% + 2.5em - 1.8em) / 2) minmax(0, 1fr); column-gap: 1.8em; align-items: center; }
+}
