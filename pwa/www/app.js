@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v134-diagnostic';
+  var VERSION_APPLI = 'v134-diagnostic-3';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -1742,6 +1742,22 @@
   function diagMs(v) { return v < 10 ? v.toFixed(1).replace('.', ',') : String(Math.round(v)); }
   function diagSec(t) { return t.toFixed(1).replace('.', ',') + ' s'; }
   function diagCalcul(i) { return 'calcul ' + diagMs(i.calc) + ' ms (son ' + diagMs(i.son) + ' · textes ' + diagMs(i.textes) + ' · vague ' + diagMs(i.vague) + ' · ligne ' + diagMs(i.ligne) + ')'; }
+
+  var DIAG_ESSAIS = [['A', 2, 'texte « Étape 2 »'], ['B', 4, 'rythme en gras'], ['C', 6, "couleur de l'étape 2"]];
+  function diagEssais(s, ecoule, ondes, faites, coupes) {
+    var d = DIAG; if (!d || ondes.length < 2 || ecoule >= ondes[1].debut - 0.5) return;
+    d.essais = d.essais || {};
+    DIAG_ESSAIS.forEach(function (e) {
+      var cle = e[0], t0 = e[1], etat_ = d.essais[cle];
+      if (ecoule < t0) return;
+      if (!etat_) { etat_ = d.essais[cle] = { images: 0 }; d.essaiEnCours = cle + ' (' + e[2] + ')'; }
+      if (etat_.images >= 3) return;
+      etat_.images++;
+      if (cle === 'A') document.getElementById('rythme').textContent = texteRythme(s.plan, R.rythmeA(s.plan, ondes[1].debut + 0.01));
+      if (cle === 'B') { var ry = app.querySelectorAll('.onde-rythme'); if (ry[0]) ry[0].classList.remove('en-cours'); if (ry[1]) ry[1].classList.add('en-cours'); }
+      if (cle === 'C') { faites[1].style.visibility = ''; if (coupes[1]) coupes[1].setAttribute('width', (4 + 0.25 * ondes[1].largeur).toFixed(2)); }
+    });
+  }
   function diagImage(maintenant, ecoule, index, inspi, son, textes, vague, ligne, reste) {
     var d = DIAG; if (!d) return;
     var ev = [];
@@ -1759,7 +1775,8 @@
       }
       if (d.suivi) { d.suivi.ecarts.push(ecart); if (d.suivi.ecarts.length >= 12) d.suivi = null; }
     }
-    if (ev.indexOf('ÉTAPE') >= 0) { d.suivi = { info: info, ecarts: [] }; d.etapes.push(d.suivi); if (d.etapes.length > 4) d.etapes.shift(); }
+    if (d.essaiEnCours) { info.ev = 'ESSAI ' + d.essaiEnCours; ev.push('ESSAI'); d.essaiEnCours = null; }
+    if (ev.indexOf('ÉTAPE') >= 0 || ev.indexOf('ESSAI') >= 0) { d.suivi = { info: info, ecarts: [] }; d.etapes.push(d.suivi); if (d.etapes.length > 6) d.etapes.shift(); }
     d.prec = maintenant; d.precInfo = info;
     if (maintenant - d.majA > 500) { d.majA = maintenant; diagAfficher(); }
   }
@@ -1774,8 +1791,8 @@
     var grands = d.pires.filter(function (p) { return p.ecart > 300; });
     if (grands.length) l.splice(1, 0, '⚠ GRAND ARRÊT : ' + grands.map(function (p) { return diagMs(p.ecart) + ' ms à ' + diagSec(p.avant.t); }).join(', '));
     if (d.etapes.length) {
-      l.push("Changements d'étape :");
-      d.etapes.forEach(function (e) { l.push(' ' + diagSec(e.info.t) + ' : écarts suivants ' + e.ecarts.map(diagMs).join(' · ') + ' ms | ' + diagCalcul(e.info)); var so = diagSonAutour(e.info.t); if (so) l.push('   son : ' + so); });
+      l.push("Essais et changements d'étape :");
+      d.etapes.forEach(function (e) { l.push(' ' + diagSec(e.info.t) + (e.info.ev && e.info.ev.indexOf('ESSAI') === 0 ? ' ' + e.info.ev : ' CHANGEMENT') + ' : écarts suivants ' + e.ecarts.map(diagMs).join(' · ') + ' ms | ' + diagCalcul(e.info)); var so = diagSonAutour(e.info.t); if (so) l.push('   son : ' + so); });
     }
     if (d.pires.length) {
       l.push('Pires écarts :');
@@ -1872,6 +1889,7 @@
       perle.style.top = (hauteurOnde(phasePerle, o.partInspire) * 5).toFixed(3) + '%';
     }
 
+    diagEssais(s, ecoule, ondes, faites, coupes);
     var D4 = performance.now();
     var secondes = Math.ceil(reste);
     document.getElementById('minuteur').textContent = Math.floor(secondes / 60) + ':' + String(secondes % 60).padStart(2, '0');
