@@ -885,3 +885,172 @@ img.marque {
 /* Les cases où l'on écrit (message, e-mail, code cadeau) : quand on écrit dedans, un contour lavande
    (la couleur du préréglage choisi) au lieu du gros trait noir du navigateur — la case ne change pas de taille (29 nov. 2026) */
 #signalementTexte:focus, #signalementContact:focus, #codeCadeau:focus { outline: none; border-color: #a596e6; box-shadow: 0 0 0 1.5px #a596e6; }
+
+/* ---------- 30 nov. 2026 (retour de Yoann sur l'APK 41) ---------- */
+/* Fenêtre Plus : « bande en bas » sur toute la largeur — à gauche les liens (Signaler en gras), à droite « Qui suis-je ? » ;
+   au-dessus, les avantages et l'offre / le code cadeau sont centrés en hauteur l'un par rapport à l'autre */
+/* (30 nov., Yoann) la colonne des avantages occupe toute la hauteur : les avantages s'étalent du haut au bas de la colonne de droite ;
+   la colonne de droite (offre, code cadeau) reste centrée quand elle est plus courte */
+.fenetre-plus .plus-corps { align-items: stretch; }
+.fenetre-plus .plus-gauche { align-self: stretch; }
+.fenetre-plus .plus-gauche .avantages { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; }
+.fenetre-plus .plus-actions { align-self: center; }
+.fenetre-plus .plus-pied {
+  display: flex; align-items: center; justify-content: space-between; gap: 1em;
+  margin-top: .8em; padding-top: .7em; border-top: 1px solid rgba(130, 126, 217, .18);
+}
+.fenetre-plus .plus-pied .plus-bas { margin: 0; padding: 0; min-width: 0; justify-content: center; }
+.fenetre-plus .plus-pied .carte-qui { flex: none; align-self: center; margin: 0; }
+.lien-mention { font-weight: 700; }
+
+/* Personnaliser, dans le cadre (30 nov. 2026, Yoann) : le tableau des étapes comme avant (Durée, Inspire, Expire),
+   à lire seulement, sans les − / + ; puis « Modifier mon enchaînement » ; même place que les trois lignes */
+.etape-lue { grid-template-columns: 3.9em minmax(7.6em, 1.45fr) minmax(5.4em, 1fr) minmax(5.4em, 1fr); }
+.etapes .etape-lue { cursor: pointer; }
+/* version B (son choix, 30 nov.) : sans cases blanches ; les lignes se partagent la place (app.js, remettreEnchainement) */
+.mini-lue, .enchainement .mini-lue { justify-content: center; height: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+.zone-fixe .etapes .etape-lue { padding-top: 0; padding-bottom: 0; }
+.enchainement-lu .modifier-etapes { width: 100%; flex: none; }
+.zone-fixe .enchainement-lu .etapes { flex: 1 1 auto; } /* le tableau prend la place, le bouton reste en bas */
+
+/* « Mon enchaînement » en grand : le même fond et les mêmes couleurs que la petite version (relevés sur elle) ;
+   tailles équilibrées : un seul corps de texte (le titre un peu plus grand, les indications un peu plus petites),
+   les − / + et les croix de la même taille, les deux boutons du bas de la même taille que les cases − / + */
+.etapes-page {
+  padding: 1em 1.2em;
+  background: linear-gradient(180deg, rgba(226, 247, 249, .4), rgba(239, 236, 255, .45)), #fff;
+  border-color: rgba(130, 126, 217, .2);
+}
+.etapes-titre { font-weight: 700; font-size: 1.2em; color: rgb(79, 75, 144); }
+.etapes-total, .g-entete span { font-size: .92em; font-weight: 400; color: rgb(127, 132, 184); }
+.g-etape, .g-etapes .g-etape:first-child { border-top-color: rgba(49, 88, 110, .1); }
+.g-entete { border-top: 0; margin-top: .6em; }
+.g-etape > strong { font-size: 1em; font-weight: 700; color: rgb(79, 75, 144); }
+.etapes-page .mini { background: #fff; border-color: rgb(233, 228, 243); }
+.etapes-page .mini b { font-size: 1em; font-weight: 700; color: #3f6374; }
+.g-retirer { color: rgb(127, 132, 184); background: transparent; }
+.etapes-pied { display: grid; grid-template-columns: repeat(2, minmax(max-content, 13em)); justify-content: space-between; margin-top: .9em; }
+.etapes-pied .ajouter-etape, .etapes-pied .bouton-principal {
+  height: calc(var(--croix, 30px) + .2em + 2px); padding: 0 1.2em; font-size: 1em; font-weight: 700; border-radius: 99px;
+}
+.etapes-pied .ajouter-etape { color: rgb(106, 99, 199); background: #fff; border: 1px solid rgb(233, 228, 243); }
+
+/* « Signaler un problème » sur un téléphone tenu debout (30 nov. 2026) : l'appli Android passe l'écran debout le temps
+   d'écrire (le clavier ne prend plus que le bas). Pas de « Tourne ton téléphone » pendant ce temps ; derrière la fenêtre,
+   un fond doux uni ; texte lisible, grande case, l'e-mail et « Envoyer » l'un sous l'autre. */
+.signalement-ouvert .tourner { display: none !important; }
+@media (orientation: portrait) and (max-width: 599px) {
+  .voile-signalement { align-items: flex-start; padding: 12px 0; box-sizing: border-box; background: linear-gradient(160deg, #f7f4fc, #e4dbf7); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .signalement-page { width: calc(100% - 24px); max-height: 100%; padding: 1em 1.1em; font-size: clamp(13px, 3.8vw, 17px); }
+  #signalementTexte { min-height: 9em; }
+  .signalement-ligne { flex-direction: column; gap: .55em; }
+  .signalement-ligne input { flex: none; }
+  .signalement-ligne .bouton-principal { width: 100%; }
+  .voile-signalement.clavier { padding: 8px 0; }
+  .voile-signalement.clavier .signalement-intro { display: block; margin-bottom: .6em; }
+  .voile-signalement.clavier #signalementTexte { min-height: 4.5em; }
+}
+/* debout : la fenêtre remplit l'écran (la case pour écrire prend la place), texte d'explication aligné à gauche
+   (justifié, la colonne étroite faisait de grands trous entre les mots) */
+@media (orientation: portrait) and (max-width: 599px) {
+  .voile-signalement { align-items: stretch; }
+  .signalement-page { display: flex; flex-direction: column; }
+  .signalement-intro { text-align: left; }
+  #signalementTexte { flex: 1 1 auto; }
+}
+
+/* « Mon enchaînement » en grand (30 nov. 2026, Yoann : « les − / + sont trop gros ») : − / + et × à l'échelle du texte
+   (une fois et demie sa hauteur, comme les compteurs des réglages) ; la croix de la fenêtre garde la taille de toutes les croix */
+.etapes-page { width: min(94%, 33em); }
+.g-etape { grid-template-columns: 4.2em minmax(9.6em, 1.45fr) minmax(6em, 1fr) minmax(6em, 1fr) 1.5em; }
+.etapes-page .mini button { width: 1.5em; height: 1.5em; font-size: 1em; }
+.g-retirer { width: 1.3em; height: 1.3em; font-size: 1.15em; }
+.etapes-pied .ajouter-etape, .etapes-pied .bouton-principal { height: 2.3em; }
+/* le tableau des étapes du cadre qui défile : le même fondu doux que dans la grande fenêtre (30 nov. 2026) */
+.etapes.cache-haut { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1em); mask-image: linear-gradient(180deg, transparent 0, #000 1em); }
+.etapes.cache-bas { -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 1em); mask-image: linear-gradient(0deg, transparent 0, #000 1em); }
+.etapes.cache-haut.cache-bas { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1em, #000 calc(100% - 1em), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 1em, #000 calc(100% - 1em), transparent 100%); }
+
+/* En-têtes Durée / Inspire / Expire : les icônes des lignes de « Créer ma respiration » devant chaque mot (30 nov. 2026) */
+.entete-icone { display: inline-grid; width: 1.35em; height: 1.35em; margin-right: .3em; vertical-align: -.35em; }
+.etapes-entete span, .g-entete span { white-space: nowrap; }
+
+/* « Mon enchaînement » en grand (30 nov., Yoann : « le cadre est trop petit et les − / + toujours trop gros ») :
+   la fenêtre et son texte plus grands, les − / + plus petits que le texte n'est haut (comme de petits boutons ronds dans leur case) */
+.etapes-page { width: min(94%, 40em); font-size: calc(var(--croix, 30px) / 1.85); }
+.g-etape { grid-template-columns: 4.6em minmax(9.4em, 1.45fr) minmax(5.8em, 1fr) minmax(5.8em, 1fr) 1.3em; padding: .35em 0; }
+.etapes-page .mini { padding: .2em .25em; }
+.etapes-page .mini button { width: 1.15em; height: 1.15em; font-size: 1em; }
+.g-retirer { width: 1.05em; height: 1.05em; font-size: 1.1em; } /* même taille que les − / + */
+
+/* « Qui suis-je ? » centré sous la colonne de droite (un peu plus à gauche qu'avant) : la bande reprend les deux colonnes du dessus */
+@container plus (min-width: 36em) {
+  .fenetre-plus .plus-pied { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.8em; }
+  .fenetre-plus .plus-pied .carte-qui { justify-self: center; }
+}
+
+/* ---------- 30 nov. 2026, 4e tour : « joli et doux » ---------- */
+/* Fenêtre Plus : les avantages centrés dans la colonne, l'écart entre les lignes est calculé par l'appli (juste milieu) */
+.fenetre-plus .plus-gauche .avantages { justify-content: center; }
+
+/* Tableau des étapes (cadre et grande fenêtre), aux couleurs des lignes de « Créer ma respiration » :
+   valeurs lavande (comme « 5 min », « 5 s »), « Étape 1 » moins appuyé, filets lavande clair, indications lavande douce ;
+   les icônes ont toutes la même taille et sont centrées sur leur mot */
+.etapes-entete span, .g-entete span { display: flex; align-items: center; justify-content: center; gap: .35em; }
+.etapes-entete .entete-icone, .g-entete .entete-icone { font-size: 1em; width: 1.45em; height: 1.45em; margin: 0; vertical-align: baseline; } /* 1em : la taille du mot, pas réduite deux fois */
+.entete-icone svg, .entete-icone img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.etapes .etape > strong, .g-etape > strong { font-weight: 500; color: rgb(79, 75, 144); }
+.mini-lue b, .etapes-page .mini b { font-weight: 600; color: rgb(79, 75, 144); }
+.etapes .etape + .etape, .g-etape, .g-etapes .g-etape:first-child { border-top-color: rgb(233, 228, 243); }
+.g-entete { border-top: 0; }
+.enchainement-tete strong { font-weight: 600; }
+
+/* Grande fenêtre : le titre dans le même style que les autres fenêtres (« Signaler un problème », « Qui suis-je ? »),
+   un peu plus d'air entre les lignes */
+.etapes-titre { font-family: var(--sans); font-weight: 600; font-size: 1.3em; color: var(--encre-titre); }
+.g-etape { padding: .45em 0; }
+.g-entete { margin-top: .7em; padding-bottom: .35em; }
+.etapes-pied { margin-top: 1em; }
+
+/* ---------- 30 nov. 2026, 5e tour ---------- */
+/* Fenêtre Plus : quand Plus est actif, « Mon Oxygène Plus t'est offert à vie. » en haut, au niveau du premier avantage */
+.fenetre-plus .plus-actions { align-self: start; }
+
+/* Tableau des étapes : les mots des colonnes en lettres droites (balise <i> seulement pour les mesurer) */
+.etapes-entete i, .g-entete i { font-style: normal; }
+
+/* Cadre : « Mon enchaînement » sur la ligne des colonnes (plus de ligne à part), la durée totale en bas
+   comme le résultat d'une addition : sous la colonne Durée, avec un trait au-dessus */
+.enchainement-lu .etape-lue { grid-template-columns: 8.4em minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+.titre-enchainement { justify-self: start; font-size: .85em; font-weight: 600; color: rgb(79, 75, 144); white-space: nowrap; cursor: pointer; }
+.zone-fixe .enchainement-lu .etapes-entete { padding-top: .1em; padding-bottom: .15em; }
+.etape-total { border-top: 0; }
+.enchainement-lu .etape-total { padding: 0; flex: none; }
+.etape-total > strong { font-size: .8em; font-weight: 500; color: rgb(127, 132, 184); white-space: nowrap; }
+.total-valeur { display: block; text-align: center; border-top: 1.5px solid rgb(201, 190, 240); margin: 0 14%; padding-top: .08em; }
+.total-valeur b { font-size: .8em; font-weight: 600; color: rgb(79, 75, 144); white-space: nowrap; }
+
+/* Grande fenêtre : le titre seul en haut (avec la croix), la durée totale en bas sous la colonne Durée */
+.g-etape { grid-template-columns: 6.6em minmax(9.4em, 1.45fr) minmax(5.8em, 1fr) minmax(5.8em, 1fr) 1.3em; }
+.g-total { border-top: 0; padding: .35em 0 0; }
+.g-total > strong { font-size: .92em; }
+.g-total .total-valeur { margin: 0 1.6em; padding-top: .3em; }
+.g-total .total-valeur b { font-size: 1em; }
+/* le mot (Durée, Inspire, Expire) centré exactement sur sa colonne, l'icône juste à sa gauche :
+   à droite, une place vide de la largeur de l'icône et de son écart équilibre l'icône */
+.col-entete { padding-right: calc(1.45em + .35em); }
+/* « Durée totale » et le total sur la même ligne d'écriture ; le trait de l'addition juste au-dessus du total */
+.etape-total { align-items: baseline; }
+.total-valeur { padding-top: .2em; }
+/* le trait de l'addition : tout près du total, un peu détaché de la dernière étape */
+.total-valeur { line-height: 1.1; padding-top: .12em; }
+.enchainement-lu .total-valeur { font-size: .8em; }
+.enchainement-lu .total-valeur b { font-size: 1em; }
+.enchainement-lu .etape-total { margin-top: .3em; }
+.g-total { padding-top: .6em; }
+.g-total .total-valeur { padding-top: .18em; }
+/* la phrase sur la même ligne d'écriture que le premier avantage */
+.fenetre-plus .plus-actions > .plus-etat:first-child { padding-top: .17em; }
+/* (30 nov.) les deux-points après « Mon enchaînement » et « Durée totale » : la première colonne un peu plus large */
+.enchainement-lu .etape-lue { grid-template-columns: 9.2em minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+.g-etape { grid-template-columns: 7.2em minmax(9.4em, 1.45fr) minmax(5.8em, 1fr) minmax(5.8em, 1fr) 1.3em; }

@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v127';
+  var VERSION_APPLI = 'v128';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -226,6 +226,22 @@
       '<button data-action="etape-pas" data-index="' + index + '" data-cle="' + cle + '" data-sens="1" aria-label="Augmenter"' + (valeur >= max ? ' disabled' : '') + '>+</button></div>';
   }
 
+  // En-tête des étapes (cadre et grande fenêtre) : Durée, Inspire, Expire avec les mêmes icônes que les lignes
+  // de « Créer ma respiration » (Yoann, 30 nov. 2026)
+  // premier : ce qui va dans la première case (le titre « Mon enchaînement » dans le cadre, rien dans la grande fenêtre)
+  function enteteEtapes(classe, premier, avecCroix) {
+    var ic = function (nom, sorte) { return '<span class="ligne-icone entete-icone entete-icone-' + sorte + '" aria-hidden="true">' + ICONES_LIGNES[nom] + '</span>'; };
+    return '<div class="' + classe + '">' + (premier || '<span></span>') +
+      '<span class="col-entete">' + ic('Durée de la séance', 'duree') + '<i>Durée</i></span><span class="col-entete">' + ic('Inspiration', 'inspire') + '<i>Inspire</i></span><span class="col-entete">' + ic('Expiration', 'expire') + '<i>Expire</i></span>' +
+      (avecCroix ? '<span></span>' : '') + '</div>';
+  }
+  // La durée totale en bas, comme le résultat d'une addition : sous la colonne Durée, avec un trait au-dessus (Yoann, 30 nov. 2026)
+  function totalEtapes(classe, etapes, avecCroix) {
+    return '<div class="' + classe + ' etape-total"><strong>Durée totale&nbsp;:</strong>' +
+      '<span class="total-valeur"><b>' + R.formaterDuree(dureeTotaleEtapes(etapes)) + '</b></span><span></span><span></span>' +
+      (avecCroix ? '<span></span>' : '') + '</div>';
+  }
+
   function dureeTotaleEtapes(etapes) {
     var total = 0;
     for (var i = 0; i < etapes.length; i++) total += Math.round(Number(etapes[i].durationMin || 0) * 60);
@@ -234,23 +250,24 @@
 
   function lignesRespiration(r, verrouille) {
     if (r.mode === 'perso') {
-      var etapes = '';
+      // 30 nov. 2026 (Yoann) : dans le cadre, le tableau des étapes comme avant (Durée, Inspire, Expire),
+      // à lire seulement, sans les − / + ; « Modifier mon enchaînement » ouvre la grande fenêtre (fenetreEtapes).
+      // Beaucoup d'étapes : elles défilent dans leur cadre, comme avant.
+      var lignes = '';
       for (var i = 0; i < r.etapes.length; i++) {
         var e = r.etapes[i];
-        var cycle = e.inhaleSec + e.exhaleSec;
-        etapes += '<div class="etape">' +
-          '<strong>Étape ' + (i + 1) + '</strong>' +
-          minicompteur(i, 'durationMin', Math.round(e.durationMin * 60), R.formaterDuree(Math.round(e.durationMin * 60)), cycle, 1200) +
-          minicompteur(i, 'inhaleSec', e.inhaleSec, R.formaterDuree(e.inhaleSec), 2, 8) +
-          minicompteur(i, 'exhaleSec', e.exhaleSec, R.formaterDuree(e.exhaleSec), 2, 8) +
-          (r.etapes.length > 2 ? '<button class="etape-retirer" data-action="etape-retirer" data-index="' + i + '" aria-label="Retirer l’étape ' + (i + 1) + '">×</button>' : '<span></span>') +
+        lignes += '<div class="etape etape-lue"><strong>Étape ' + (i + 1) + '</strong>' +
+          '<span class="mini mini-lue"><b>' + R.formaterDuree(Math.round(e.durationMin * 60)) + '</b></span>' +
+          '<span class="mini mini-lue"><b>' + R.formaterDuree(e.inhaleSec) + '</b></span>' +
+          '<span class="mini mini-lue"><b>' + R.formaterDuree(e.exhaleSec) + '</b></span>' +
         '</div>';
       }
-      return '<div class="enchainement">' +
-        '<div class="enchainement-tete" data-action="ouvrir-etapes" role="button" aria-label="Ouvrir Mon enchaînement en grand"><strong>Mon enchaînement</strong><span>Durée totale : ' + R.formaterDuree(dureeTotaleEtapes(r.etapes)) + '</span></div>' +
-        '<div class="etape etapes-entete"><span></span><span>Durée</span><span>Inspire</span><span>Expire</span><span></span></div>' +
-        '<div class="etapes">' + etapes + '</div>' +
-        '<button class="ajouter-etape" data-action="etape-ajouter">+ Ajouter une étape</button>' +
+      // le titre sur la ligne des colonnes, la durée totale en bas sous la colonne Durée (30 nov. 2026)
+      return '<div class="enchainement enchainement-lu">' +
+        enteteEtapes('etape etapes-entete etape-lue', '<strong class="titre-enchainement" data-action="ouvrir-etapes" role="button" aria-label="Ouvrir Mon enchaînement en grand">Mon enchaînement&nbsp;:</strong>') +
+        '<div class="etapes" data-action="ouvrir-etapes">' + lignes + '</div>' +
+        totalEtapes('etape etape-lue', r.etapes) +
+        '<button class="ajouter-etape modifier-etapes" data-action="ouvrir-etapes">Modifier mon enchaînement</button>' +
       '</div>';
     }
     var html = ligne('Durée de la séance', compteur('durationMin', r.durationMin, r.durationMin + ' min', 1, 20, verrouille));
@@ -493,11 +510,13 @@
     // « Restaurer mes achats » rejoint les deux politiques en bas à gauche (quand les offres Google Play sont là)
     var restaurer = (!Plus.actif && Plus.android && Plus.google.pret) ? '<button class="lien" data-action="restaurer">Restaurer mes achats</button>' : '';
     // « Signaler un problème » sur la même ligne que les deux politiques, tout en bas (Yoann, 29 nov. 2026)
-    var signaler = URL_SIGNALEMENT ? '<button class="lien-mention" data-action="ouvrir-signalement">Signaler un problème</button> · ' : '';
+    var signaler = URL_SIGNALEMENT ? '<button class="lien-mention" data-action="ouvrir-signalement">Signaler un problème</button> · ' : ''; // en gras (style.css, Yoann 30 nov. 2026)
     var liensPolitiques = '<p class="mentions mentions-liens">' + signaler + '<a href="' + CONDITIONS + '" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="' + CONFIDENTIALITE + '" target="_blank" rel="noopener">Politique de confidentialité</a></p>';
     var carteQui = '<div class="carte-qui" data-action="ouvrir-qui" role="button" tabindex="0"><img src="./assets/logo-hetre-enfant.png" alt=""><div><strong>Qui suis-je ?</strong><span>Yoann · Prendre soin de son Hêtre</span></div></div>';
     var code = '';
-    if (!Plus.actif || Plus.source === 'cadeau') {
+    // Le cadre « J'ai un code cadeau » seulement quand Plus n'est pas actif (Yoann, 30 nov. 2026 : offert à vie, il n'a plus
+    // lieu d'être) ; quand un code arrive à sa fin, Plus se recalcule tout seul (plus.js) et le cadre revient.
+    if (!Plus.actif) {
       code = '<div class="code">' +
         '<label for="codeCadeau">J’ai un code cadeau</label>' +
         '<div class="code-ligne"><input id="codeCadeau" placeholder="OXY-…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + etat.codeSaisi.replace(/"/g, '&quot;') + '">' +
@@ -508,17 +527,18 @@
           : '<p class="code-message vide" aria-hidden="true">&nbsp;</p>') +
       '</div>';
     }
+    // 30 nov. 2026 (choix de Yoann, « bande en bas ») : un trait fin sépare une bande sur toute la largeur de la fenêtre :
+    // à gauche les liens (Restaurer, Signaler en gras, les deux politiques), à droite « Qui suis-je ? », sur la même ligne.
+    // Au-dessus : les avantages à gauche, l'offre ou le code cadeau à droite, centrés en hauteur (plus de grand vide).
     return '<div class="voile" data-action="fermer-plus-fond">' +
       '<div class="panneau fenetre-plus" role="dialog" aria-modal="true" aria-label="Mon Oxygène Plus" data-ajuster>' +
         '<button class="fermer" data-action="fermer-plus" aria-label="Fermer">×</button>' +
         '<header class="plus-tete">' + ICONES.etoile + '<div><h2>Mon Oxygène Plus</h2><p>Ta respiration, entièrement à ta mesure.</p></div></header>' +
         '<div class="plus-corps">' +
-          '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul><div class="plus-bas">' + restaurer + liensPolitiques + '</div></div>' +
-          '<div class="plus-actions">' + zoneOffres() + code +
-            // les deux politiques, toujours visibles en bas de la fenêtre (avec ou sans offres, avec ou sans code)
-            carteQui +
-          '</div>' +
+          '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul></div>' +
+          '<div class="plus-actions">' + zoneOffres() + code + '</div>' +
         '</div>' +
+        '<div class="plus-pied"><div class="plus-bas">' + restaurer + liensPolitiques + '</div>' + carteQui + '</div>' +
       '</div></div>';
   }
 
@@ -537,7 +557,7 @@
       '<div class="signalement-page" role="dialog" aria-modal="true" aria-label="Signaler un problème">' +
         '<button class="qui-fermer" data-action="fermer-signalement" aria-label="Fermer">×</button>' +
         '<h2 class="signalement-titre">Signaler un problème</h2>' +
-        '<p class="signalement-intro">Raconte ce qui s’est passé : ce que tu faisais, ce que tu as vu. Ton message part directement chez moi, avec quelques détails techniques (version de l’appli, modèle de téléphone, réglages de la séance) pour m’aider à corriger.</p>' +
+        '<p class="signalement-intro">Raconte ce qui s’est passé : ce que tu faisais, ce que tu as vu. Ton message part directement chez moi, avec quelques détails techniques (version de l’appli, modèle de téléphone, réglages de la séance) pour m’aider à&nbsp;corriger.</p>' +
         '<textarea id="signalementTexte" rows="4" maxlength="4000" placeholder="Par exemple : pendant la séance « Ralentir », le son s’est arrêté…">' + echapper(s.texte) + '</textarea>' +
         '<div class="signalement-ligne"><input id="signalementContact" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Ton e-mail, si tu veux une réponse (facultatif)" value="' + echapper(s.contact) + '">' +
           '<button class="bouton-principal" data-action="envoyer-signalement"' + (s.statut === 'envoi' ? ' disabled' : '') + '>Envoyer</button></div>' +
@@ -565,12 +585,24 @@
     return '<div class="voile voile-etapes" data-action="fermer-etapes-fond">' +
       '<div class="etapes-page" role="dialog" aria-modal="true" aria-label="Mon enchaînement">' +
         '<button class="qui-fermer" data-action="fermer-etapes" aria-label="Fermer">×</button>' +
-        '<div class="etapes-tete"><h2 class="etapes-titre">Mon enchaînement</h2><span class="etapes-total">Durée totale : ' + R.formaterDuree(dureeTotaleEtapes(r.etapes)) + '</span></div>' +
-        '<div class="g-etape g-entete"><span></span><span>Durée</span><span>Inspire</span><span>Expire</span><span></span></div>' +
+        '<div class="etapes-tete"><h2 class="etapes-titre">Mon enchaînement&nbsp;:</h2></div>' +
+        enteteEtapes('g-etape g-entete', '', true) +
         '<div class="g-etapes">' + lignes + '</div>' +
+        totalEtapes('g-etape g-total', r.etapes, true) +
         '<div class="etapes-pied"><button class="ajouter-etape" data-action="etape-ajouter">+ Ajouter une étape</button>' +
           '<button class="bouton-principal" data-action="fermer-etapes">C’est prêt</button></div>' +
       '</div></div>';
+  }
+
+  // « Signaler un problème » se remplit debout (Yoann, 30 nov. 2026) : couché, le clavier du téléphone prend presque tout
+  // l'écran, et aucune appli ne peut le rétrécir. L'appli Android passe l'écran debout tant que la fenêtre est ouverte
+  // (MonOxygeneEcran.ecrireDebout) ; sur le site, « Tourne ton téléphone » ne s'affiche pas pendant ce temps.
+  var ecritureDebout = false;
+  function ecrireDebout(oui) {
+    document.documentElement.classList.toggle('signalement-ouvert', oui);
+    if (oui === ecritureDebout) return;
+    ecritureDebout = oui;
+    try { if (window.MonOxygeneEcran && MonOxygeneEcran.ecrireDebout) MonOxygeneEcran.ecrireDebout(oui); } catch (_) {}
   }
 
   function decrireReglages() {
@@ -641,7 +673,12 @@
   // Toutes les croix ont la même taille (explications, Plus, Qui suis-je, Signaler un problème, Mon enchaînement).
   // 29 nov. 2026 (Yoann : « plus grosses ») : environ 7,3 % de la hauteur de l'écran, sans dépasser 4 % de la largeur
   // (avant : 4,4 % et 2,4 %). Les boutons − / + de la fenêtre « Mon enchaînement » ont la même taille.
-  function tailleCroix() { return Math.floor(Math.min(window.innerHeight * .073, window.innerWidth * .04)); }
+  function tailleCroix() {
+    var h = window.innerHeight, l = window.innerWidth;
+    // téléphone debout (« Signaler un problème », 30 nov. 2026) : la même croix que couché
+    if (l < 600 && h > l) { var t = h; h = l; l = t; }
+    return Math.floor(Math.min(h * .073, l * .04));
+  }
   // Une croix dans la ligne du titre de sa fenêtre : centrée sur le titre, bord droit aligné sur le contenu
   function placerCroix(croix, page, titre, contenu) {
     if (!croix || !page || !titre) return;
@@ -735,6 +772,7 @@
     if (etat.plusOuvert && etat.ecran !== 'seance') html += fenetrePlus();
     if (etat.quiOuvert && etat.plusOuvert && etat.ecran !== 'seance') html += fenetreQui();
     if (etat.signalementOuvert && etat.plusOuvert && etat.ecran !== 'seance') html += fenetreSignalement();
+    ecrireDebout(!!(etat.signalementOuvert && etat.plusOuvert && etat.ecran !== 'seance'));
     if (!(etat.ecran === 'reglages' && Plus.actif && etat.reglages.mode === 'perso')) etat.etapesOuvert = false;
     if (etat.etapesOuvert && !etat.plusOuvert) html += fenetreEtapes();
     app.innerHTML = html;
@@ -1020,6 +1058,16 @@
       }
     }
     ajusterQui();
+    // Fenêtre Plus : les avantages, un juste milieu entre « serrés au centre » et « étalés sur toute la hauteur »
+    // (Yoann, 30 nov. 2026) : la moitié de la place libre va entre les lignes, l'autre moitié en haut et en bas.
+    var avantagesPlus = app.querySelector('.fenetre-plus .avantages');
+    if (avantagesPlus) {
+      avantagesPlus.style.gap = '0px';
+      var lis = avantagesPlus.children, occupe = 0;
+      for (var k = 0; k < lis.length; k++) occupe += lis[k].getBoundingClientRect().height;
+      var libre = avantagesPlus.getBoundingClientRect().height - occupe;
+      if (lis.length > 1 && libre > 0) avantagesPlus.style.gap = (libre / 2 / (lis.length - 1)).toFixed(2) + 'px';
+    }
     // la taille des croix sert aussi aux boutons − / + de « Mon enchaînement » en grand (le texte de la fenêtre suit)
     document.documentElement.style.setProperty('--croix', tailleCroix() + 'px');
     var pageEtapes = app.querySelector('.etapes-page');
@@ -1178,10 +1226,14 @@
     var etapes = garde.zone.querySelector('.etapes');
     if (etapes) {
       // toutes les étapes se voient : la liste ne glisse pas (seules les zones de toucher des boutons dépassent)
+      // tableau à lire (cadre) : les lignes se partagent la place (aérées), trois au plus à la fois, les autres défilent
+      var lues = etapes.querySelectorAll('.etape-lue');
+      if (lues.length) { var hl = etapes.clientHeight / Math.min(lues.length, 3); Array.prototype.forEach.call(lues, function (l) { l.style.height = hl + 'px'; }); }
       var derniere = etapes.lastElementChild;
       var toutVisible = !derniere || derniere.getBoundingClientRect().bottom <= etapes.getBoundingClientRect().bottom + 0.5;
       etapes.style.overflowY = toutVisible ? 'hidden' : '';
       etapes.scrollTop = toutVisible ? 0 : (etat.defilementEtapes || 0);
+      fonduListe(etapes); // un fondu doux du côté où des étapes sont cachées (30 nov. 2026)
     }
   }
 
@@ -1752,7 +1804,7 @@
 
   // la place du défilement de la liste des étapes (Personnaliser), gardée d'un affichage à l'autre
   app.addEventListener('scroll', function (evenement) {
-    if (evenement.target.classList && evenement.target.classList.contains('etapes')) etat.defilementEtapes = evenement.target.scrollTop;
+    if (evenement.target.classList && evenement.target.classList.contains('etapes')) { etat.defilementEtapes = evenement.target.scrollTop; fonduListe(evenement.target); }
     if (evenement.target.classList && evenement.target.classList.contains('g-etapes')) { etat.defilementGrand = evenement.target.scrollTop; fonduListe(evenement.target); }
   }, true);
 

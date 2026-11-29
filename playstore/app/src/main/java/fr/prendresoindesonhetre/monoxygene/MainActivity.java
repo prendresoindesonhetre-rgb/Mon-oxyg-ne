@@ -175,6 +175,24 @@ public class MainActivity extends Activity {
             return decoupes;
         }
 
+        /**
+         * « Signaler un problème » (Yoann, 30 nov. 2026 : couché, le clavier prend presque tout l'écran) :
+         * sur un téléphone, l'écran passe debout le temps d'écrire (le clavier ne prend plus que le bas),
+         * puis redevient couché quand la fenêtre se ferme. Les tablettes restent libres, rien ne change.
+         */
+        @JavascriptInterface
+        public void ecrireDebout(final boolean debout) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (getResources().getConfiguration().smallestScreenWidthDp >= 600) return;
+                    setRequestedOrientation(debout
+                            ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                            : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                }
+            });
+        }
+
         /** Hauteur du clavier en pixels de la page (0 = fermé) : la fenêtre où l'on écrit se range au-dessus. */
         @JavascriptInterface
         public float clavier() {
