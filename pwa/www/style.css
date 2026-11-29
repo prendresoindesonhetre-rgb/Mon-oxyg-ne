@@ -768,8 +768,8 @@ img.marque {
 .texte-fixe::before, .texte-fixe::after { height: 0; overflow: hidden; visibility: hidden; font-weight: 700; pointer-events: none; }
 .texte-fixe::before { content: attr(data-a); }
 .texte-fixe::after { content: attr(data-b); }
-/* Le préréglage choisi : un simple contour, la case garde sa taille et sa couleur */
-.tuile.choisie { background: #fff; border-color: #a596e6; box-shadow: inset 0 0 0 1.5px #a596e6, var(--ombre-douce); }
+/* Le préréglage choisi : le fond doux turquoise-lavande + un contour lavande ; la case garde sa taille (Yoann, 28-29 nov. 2026) */
+.tuile.choisie { background: linear-gradient(160deg, #e2f5fa, #e7e1fb); border-color: #a596e6; box-shadow: inset 0 0 0 1.5px #a596e6, var(--ombre-douce); }
 /* Personnaliser : l'enchaînement prend exactement la place des trois lignes Durée / Inspiration / Expiration ;
    s'il y a beaucoup d'étapes, elles défilent dans leur cadre */
 .zone-respiration.zone-fixe { display: flex; flex-direction: column; }
@@ -881,3 +881,7 @@ img.marque {
 .g-etapes.cache-haut { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1.2em); mask-image: linear-gradient(180deg, transparent 0, #000 1.2em); }
 .g-etapes.cache-bas { -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 1.2em); mask-image: linear-gradient(0deg, transparent 0, #000 1.2em); }
 .g-etapes.cache-haut.cache-bas { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1.2em, #000 calc(100% - 1.2em), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 1.2em, #000 calc(100% - 1.2em), transparent 100%); }
+
+/* Les cases où l'on écrit (message, e-mail, code cadeau) : quand on écrit dedans, un contour lavande
+   (la couleur du préréglage choisi) au lieu du gros trait noir du navigateur — la case ne change pas de taille (29 nov. 2026) */
+#signalementTexte:focus, #signalementContact:focus, #codeCadeau:focus { outline: none; border-color: #a596e6; box-shadow: 0 0 0 1.5px #a596e6; }
