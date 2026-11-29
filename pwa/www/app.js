@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v131';
+  var VERSION_APPLI = 'v132';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -444,15 +444,27 @@
       '<div class="progression">' +
         '<div class="progression-gauche">' +
           '<div class="rythme" id="rythme">' + texteRythme(etat.seance.plan, r) + '</div>' +
+          '<div class="onde-zone">' +
           '<svg class="onde" viewBox="0 0 1000 20" preserveAspectRatio="none" aria-hidden="true">' +
             // le dégradé court sur toute la ligne du temps (turquoise au début de la séance, lavande à la fin)
             '<defs><linearGradient id="ondeCouleur" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#7fd0dc"></stop><stop offset=".5" stop-color="#8fb1ec"></stop><stop offset="1" stop-color="#b39be6"></stop></linearGradient></defs>' +
-            ondesDuTemps(etat.seance).map(function (o, i) {
-              return '<path class="onde-reflet" pathLength="100" d="' + o.d + '"></path>' +
-                '<path class="onde-calme" pathLength="100" d="' + o.d + '"></path>' +
-                '<path class="onde-faite"' + (i ? '' : ' id="ondeFaite"') + ' stroke-dasharray="' + (i ? '0 4000" style="visibility:hidden"' : '3 4000"') + ' d="' + o.d + '"></path>';
-            }).join('') +
+            // les vagues étant liées, on dessine par couches (tous les reflets, puis les lignes blanches, puis les couleurs) :
+            // le blanc d'une étape ne passe jamais devant la couleur de la précédente (« un petit espace blanc entre les étapes »)
+            (function (ondes) {
+              return '<path class="onde-reflet" d="' + ondes.map(function (o, i) { return i ? o.d.replace(/^M/, 'L') : o.d; }).join(' ') + '"></path>' +
+                ondes.map(function (o) { return '<path class="onde-calme" d="' + o.d + '"></path>'; }).join('') +
+                ondes.map(function (o, i) {
+                  // la couleur est découpée pile à la largeur du temps écoulé (exact quelle que soit la hauteur des vagues)
+                  return '<clipPath id="ondeCoupe' + i + '" clipPathUnits="userSpaceOnUse"><rect class="onde-coupe" x="' + (o.x - 4).toFixed(1) + '" y="-40" width="4" height="100"></rect></clipPath>' +
+                    '<path class="onde-faite"' + (i ? ' style="visibility:hidden"' : ' id="ondeFaite"') + ' clip-path="url(#ondeCoupe' + i + ')" d="' + o.d + '"></path>';
+                }).join('');
+            })(ondesDuTemps(etat.seance)) +
           '</svg>' +
+          // plusieurs étapes : le rythme de chaque étape en tout petit sous sa vague, et une petite perle qui avance (idée B, 30 nov. 2026)
+          (etat.seance.ondes.length > 1 ? etat.seance.ondes.map(function (o, i) {
+            return '<span class="onde-rythme' + (i ? '' : ' en-cours') + '" style="left:' + (o.centre / 10).toFixed(2) + '%">' + o.rythme + '</span>';
+          }).join('') + '<span class="onde-perle" id="ondePerle" aria-hidden="true"></span>' : '') +
+          '</div>' +
         '</div>' +
         '<div class="minuteur" id="minuteur">' + Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0') + '</div>' +
       '</div>' +
@@ -461,45 +473,62 @@
 
   // La ligne du temps en bas de la séance (Yoann, 30 nov. 2026, « une vague par étape ») : quand la séance a plusieurs
   // étapes, la petite onde est faite d'une vague par étape — sa longueur suit la durée de l'étape, ses ondulations suivent
-  // son rythme (plus lent = plus longues), elle naît et s'éteint doucement à ses bords ; un petit espace entre deux étapes.
-  // Une seule étape : l'onde d'avant (6 ondulations très douces), inchangée.
+  // son rythme (au début : naissance et extinction douces à ses bords, un petit espace entre deux étapes — retirés, voir plus bas).
+  // Chaque ondulation a la forme de son souffle (Yoann, 30 nov. 2026 : « une forme particulière en fonction des temps »),
+  // comme la grande vague : elle monte pendant l'inspiration et redescend pendant l'expiration — en 4 / 6 elle monte vite
+  // et redescend lentement, en 6 / 4 l'inverse, en 5 / 5 elle est régulière. Pour qu'on voie bien la montée et la descente
+  // (Yoann, 30 nov. 2026 : « si une inspire est plus longue que l'expire, la montée est plus grande que la descente »),
+  // les ondulations sont plus hautes et TOUTES les étapes d'une séance en ont le même nombre, toujours impair (« toujours le
+  // même nombre et un nombre impair ») ; ce nombre suit la place : les ondulations de l'étape la plus courte gardent la taille
+  // de l'enchaînement à 6 étapes qu'il a aimé (3 par étape), donc plus de vagues quand il y a peu d'étapes ou une
+  // respiration prédéfinie (« il faut mettre plus de vagues »), mais pas trop (« il y a un peu trop de lignes », puis SON
+  // choix « j'aime bien 11 ») : environ VAGUES_LIGNE sur toute la ligne, et au moins 3 par étape quand la place le permet —
+  // une seule étape : 11, deux étapes : 5 dans chacune, 3 étapes (1-2-1 min) : 3, 6 étapes : 3.
+  // Les vagues sont LIÉES d'une étape à l'autre (« est-ce que tu peux lier les vagues entre les étapes ? ») : plus d'espace
+  // ni de fondu aux bords ; comme chaque étape a un nombre entier d'ondulations, elle finit au même point du souffle qu'elle
+  // a commencé (en bas, au début d'une inspiration) et la suivante repart de là, sans cassure.
+  var TAILLE_ONDULATION = 42, VAGUES_LIGNE = 11; // taille sur 1000 (largeur de la ligne)
+  function impairProche(v) { return Math.max(1, 2 * Math.round((v - 1) / 2) + 1); }
+  function formeSouffle(phase, partInspire) {
+    return phase < partInspire ? -Math.cos(Math.PI * phase / partInspire) : Math.cos(Math.PI * (phase - partInspire) / (1 - partInspire));
+  }
   function ondesDuTemps(seance) {
     var plan = seance.plan, total = R.dureePlan(plan), n = plan.length;
-    if (n < 2) { seance.ondes = [{ debut: 0, duree: total }]; return [{ d: CHEMIN_ONDE }]; }
-    var ECART = 22, place = 1000 - ECART * (n - 1), x = 0, cycleMoyen = 0, chemins = [];
-    plan.forEach(function (e) { cycleMoyen += (e.inhaleSec + e.exhaleSec) * e.durationSec / total; });
+    var place = 1000, x = 0, chemins = [], plusCourte = Infinity;
+    plan.forEach(function (e) { plusCourte = Math.min(plusCourte, place * e.durationSec / total); });
+    var nombre = Math.min(impairProche(plusCourte / TAILLE_ONDULATION), Math.max(3, impairProche(VAGUES_LIGNE / n)));
     seance.ondes = [];
     plan.forEach(function (e) {
-      var largeur = place * e.durationSec / total;
-      var onde = (1000 / 6) * (e.inhaleSec + e.exhaleSec) / cycleMoyen; // longueur d'une ondulation
-      var points = Math.max(4, Math.ceil(largeur / 8)), d = '';
+      var largeur = place * e.durationSec / total, cycle = e.inhaleSec + e.exhaleSec;
+      var onde = largeur / nombre; // longueur d'une ondulation : le même nombre dans chaque étape
+      var partInspire = e.inhaleSec / cycle, depart = seance.debutInspire === false ? partInspire : 0;
+      var points = Math.max(8, Math.ceil(largeur / 2)), d = '';
       for (var k = 0; k <= points; k++) {
         var u = largeur * k / points;
-        var bord = Math.max(0, Math.min(1, u / 16, (largeur - u) / 16)); // naissance et extinction douces
-        var douceur = bord * bord * (3 - 2 * bord);
-        var y = 10 + 3.2 * douceur * Math.sin(u / onde * Math.PI * 2);
+        var phase = ((u / onde + depart) % 1 + 1) % 1;
+        var y = 10 - 7 * formeSouffle(phase, partInspire);
         d += (k ? ' L' : 'M') + (x + u).toFixed(1) + ' ' + y.toFixed(2);
       }
-      chemins.push({ d: d });
-      seance.ondes.push({ debut: e.startSec, duree: e.durationSec });
-      x += largeur + ECART;
+      chemins.push({ d: d, x: x });
+      seance.ondes.push({ debut: e.startSec, duree: e.durationSec, x: x, largeur: largeur, centre: x + largeur / 2, rythme: e.inhaleSec + ' / ' + e.exhaleSec });
+      x += largeur;
     });
     return chemins;
   }
-  // Longueur d'un bout d'onde tel qu'il est dessiné à l'écran (en px), gardée tant que l'écran ne change pas de taille
-  function longueurOnde(chemin) {
-    var cle = window.innerWidth + 'x' + window.innerHeight;
-    if (chemin.dataset.cle === cle) return Number(chemin.dataset.lg);
-    var L = chemin.getTotalLength(), m = chemin.getScreenCTM(), N = 160, total = 0, px = 0, py = 0;
-    if (!m || !L) return 0;
-    for (var i = 0; i <= N; i++) {
-      var p = chemin.getPointAtLength(L * i / N);
-      var x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
-      if (i) total += Math.sqrt((x - px) * (x - px) + (y - py) * (y - py));
-      px = x; py = y;
+  // Le point d'une vague du temps à « part » de sa largeur (pour la perle) : la largeur suit le temps, pas la longueur du
+  // trait (depuis les vagues plus hautes, 29 nov. 2026, la longueur ne grandit plus au même pas que la largeur).
+  function pointOnde(chemin, part) {
+    var xs = chemin._xs, us = chemin._us;
+    if (!xs) {
+      var L = chemin.getTotalLength(), N = Math.max(160, Math.ceil(L));
+      xs = []; us = [];
+      for (var i = 0; i <= N; i++) { xs.push(chemin.getPointAtLength(L * i / N).x); us.push(L * i / N); }
+      chemin._xs = xs; chemin._us = us;
     }
-    chemin.dataset.cle = cle; chemin.dataset.lg = total.toFixed(2);
-    return total;
+    var n = xs.length, cible = xs[0] + part * (xs[n - 1] - xs[0]), bas = 0, haut = n - 1;
+    while (haut - bas > 1) { var mil = (bas + haut) >> 1; if (xs[mil] <= cible) bas = mil; else haut = mil; }
+    var t = xs[haut] > xs[bas] ? Math.max(0, Math.min(1, (cible - xs[bas]) / (xs[haut] - xs[bas]))) : 0;
+    return chemin.getPointAtLength(us[bas] + t * (us[haut] - us[bas]));
   }
   // « Étape 2 sur 3 · Inspire 5 s · Expire 5 s » (le numéro seulement s'il y a plusieurs étapes)
   function texteRythme(plan, r) {
@@ -1700,14 +1729,29 @@
     lotus.style.transform = 'translate(-50%,' + (-50 - LOTUS_REPOS) + '%) scale(' + echelle.toFixed(4) + ')';
 
     // L'onde du temps se colore jusqu'au bout de la séance ; avec plusieurs étapes, les vagues se colorent l'une après l'autre.
-    // La longueur colorée se mesure à l'écran (le trait garde son épaisseur, « non-scaling-stroke ») : avant le 30 nov. 2026,
-    // elle se comptait sur le dessin et la couleur avançait plus vite que le temps (au bout aux trois quarts de la séance).
-    var faites = app.querySelectorAll('.onde-faite'), ondes = s.ondes || [{ debut: 0, duree: total }];
+    // La couleur est découpée (clipPath) pile à la largeur du temps écoulé : la largeur suit le temps exactement, quelle que
+    // soit la hauteur des vagues (29 nov. 2026 ; avant, une longueur de trait — en retard sur les pentes raides).
+    var faites = app.querySelectorAll('.onde-faite'), coupes = app.querySelectorAll('.onde-coupe'), ondes = s.ondes || [{ debut: 0, duree: total }];
     for (var k = 0; k < faites.length && k < ondes.length; k++) {
       var part = Math.max(0, Math.min(1, (ecoule - ondes[k].debut) / ondes[k].duree));
-      var lg = longueurOnde(faites[k]);
       faites[k].style.visibility = (k === 0 || part > 0) ? '' : 'hidden';
-      faites[k].setAttribute('stroke-dasharray', (Math.max(k ? 0 : 0.005, part) * lg).toFixed(2) + ' ' + (lg + 20).toFixed(0));
+      if (coupes[k]) coupes[k].setAttribute('width', (4 + part * (ondes[k].largeur || 1000)).toFixed(2));
+    }
+    // plusieurs étapes : le rythme de l'étape en cours plus foncé, la perle qui avance dessus (même épaisseur de trait partout)
+    var perle = document.getElementById('ondePerle');
+    if (perle && ondes.length > 1) {
+      var enCours = Math.max(0, R.rythmeA(s.plan, ecoule).index || 0), zoneOnde = perle.parentNode.getBoundingClientRect();
+      var rythmes = app.querySelectorAll('.onde-rythme');
+      for (var j = 0; j < ondes.length; j++) {
+        var marque = j === enCours;
+        if (rythmes[j]) rythmes[j].classList.toggle('en-cours', marque);
+      }
+      var chemin = faites[enCours], partEnCours = Math.max(0, Math.min(1, (ecoule - ondes[enCours].debut) / ondes[enCours].duree));
+      var pt = pointOnde(chemin, partEnCours), ctm = chemin.getScreenCTM();
+      if (ctm) {
+        perle.style.left = (ctm.a * pt.x + ctm.c * pt.y + ctm.e - zoneOnde.left).toFixed(1) + 'px';
+        perle.style.top = (ctm.b * pt.x + ctm.d * pt.y + ctm.f - zoneOnde.top).toFixed(1) + 'px';
+      }
     }
 
     var secondes = Math.ceil(reste);
