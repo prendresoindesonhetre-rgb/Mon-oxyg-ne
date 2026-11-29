@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v133';
+  var VERSION_APPLI = 'v134';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -992,6 +992,25 @@
   // « Mon Oxygène » et les boutons Pause / Stop sont centrés sur la ligne du titre. Choix de Yoann, 26 nov. 2026.
   var BORD_SUR_ECART = 1 / 3;
   var HAUTEUR_MARQUE = 30.4 / 412;
+  // Le minuteur garde la même largeur pendant toute la séance. Dans cette écriture, les chiffres n'ont pas tous la même
+  // largeur (« 1 » étroit, « 0 » large) : le minuteur s'élargissait ou rétrécissait à chaque seconde et poussait la ligne
+  // du temps à côté de lui, qui sautait — surtout aux changements d'étape, qui tombent sur « 2:00 », « 1:00 »…
+  // (Yoann, 29 nov. 2026 : « au changement d'étape, cela fait un petit saut »). On lui réserve la largeur du nombre
+  // le plus large possible pour la séance ; ses chiffres restent calés à droite, comme avant.
+  function figerMinuteur(prog) {
+    var m = prog && prog.querySelector('.minuteur');
+    if (!m || !etat.seance) return;
+    var essai = document.createElement('span'), large = 0, total = Math.ceil(R.dureePlan(etat.seance.plan));
+    essai.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
+    m.appendChild(essai);
+    for (var c = 0; c <= 9; c++) { essai.textContent = String(c); large = Math.max(large, essai.getBoundingClientRect().width); }
+    essai.textContent = ':';
+    var deuxPoints = essai.getBoundingClientRect().width;
+    m.removeChild(essai);
+    var chiffres = String(Math.floor(total / 60)).length + 2;
+    m.style.minWidth = Math.ceil(chiffres * large + deuxPoints + 1) + 'px';
+  }
+
   function placerSeance() {
     var ecran = app.querySelector('.seance');
     if (!ecran || !ecran.clientHeight) return;
@@ -1002,6 +1021,7 @@
     LigneVague.regler(0.37 * Href / H, debout ? 3 : 4);
     var taille = Href * HAUTEUR_MARQUE, zone = debout ? Math.round(0.035 * W + taille) : 0;
     var phase = ecran.querySelector('.phase'), prog = ecran.querySelector('.progression');
+    figerMinuteur(prog);
     // Hauteur du bloc des consignes quand il est complet (titre, consigne, secondes), mesurée sur une copie invisible :
     // le bloc garde ainsi la même place pendant toute la séance, même quand la consigne ou les secondes disparaissent.
     var essai = document.createElement('div');

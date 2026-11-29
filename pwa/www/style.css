@@ -1091,3 +1091,7 @@ img.marque {
 /* 29 nov. 2026 — vagues liées entre les étapes : les lignes blanches se touchent bout à bout (bouts plats), sans se recouvrir
    (deux bouts ronds superposés faisaient un point plus blanc au raccord) */
 .onde path.onde-calme { stroke-linecap: butt; }
+
+/* 29 nov. 2026 — le minuteur a une largeur fixe (app.js, figerMinuteur) : ses chiffres restent calés à droite, comme avant,
+   et la ligne du temps, à côté, ne bouge plus à chaque seconde (« au changement d'étape, cela fait un petit saut ») */
+.minuteur { text-align: right; white-space: nowrap; }
