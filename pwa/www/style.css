@@ -1067,3 +1067,7 @@ img.marque {
 @container plus (min-width: 36em) {
   .fenetre-plus .plus-tete.avec-etat { display: grid; grid-template-columns: calc((100% + 2.5em - 1.8em) / 2) minmax(0, 1fr); column-gap: 1.8em; align-items: center; }
 }
+
+/* « Mon enchaînement » en grand : le fond doux turquoise-lavande du préréglage choisi (Yoann, 30 nov. 2026 : la teinte
+   très pâle d'avant paraissait blanche) ; le tableau du cadre garde sa teinte très pâle */
+.etapes-page { background: linear-gradient(160deg, #eef9fb, #f1edfd); border-color: #e2dbf6; } /* « encore un peu plus doux » : les mêmes teintes, 40 % plus près du blanc */
