@@ -36,7 +36,7 @@
       surtitre: 'Laisser le souffle circuler',
       titre: 'À l’inspiration',
       corps:
-        '<div class="carte carte-souffle"><img class="souffle-grand" src="./assets/souffle-inspiration.png" alt=""><div><p>Inspire doucement par le nez. Laisse le ventre se gonfler naturellement.</p></div></div>' +
+        '<div class="carte carte-souffle"><img class="souffle-grand" src="./assets/souffle-inspiration.png" alt=""><div><p>Inspire doucement par le nez.<br>Laisse le ventre se gonfler naturellement.</p></div></div>' +
         '<p class="citation"><strong>L’inspiration active le corps : <u>elle apporte de l’énergie</u>.</strong><br>Un temps d’inspiration plus long que celui de l’expiration permet de retrouver du dynamisme.</p>' +
         '<p>Si cela t’aide, tu peux imaginer que tu inspires une <strong>lumière douce</strong>, qui vient apporter un peu d’espace, de chaleur ou de calme à l’intérieur de toi.</p>'
     },
@@ -44,7 +44,7 @@
       surtitre: 'Laisser le souffle circuler',
       titre: 'À l’expiration',
       corps:
-        '<div class="carte carte-souffle"><img class="souffle-grand" src="./assets/souffle-expiration.png" alt=""><div><p>Expire doucement par la bouche. Le ventre redescend sans effort.</p></div></div>' +
+        '<div class="carte carte-souffle"><img class="souffle-grand" src="./assets/souffle-expiration.png" alt=""><div><p>Expire doucement par la bouche.<br>Le ventre redescend sans effort.</p></div></div>' +
         '<p class="citation"><strong>L’expiration apaise le corps : <u>elle ramène le calme</u>.</strong><br>Un temps d’expiration plus long que celui de l’inspiration permet de retrouver de l’apaisement.</p>' +
         '<p>Si cela t’aide, tu peux imaginer que tu expires un <strong>petit nuage sombre</strong>, qui emporte avec lui ce qui te pèse, sans chercher à faire disparaître ce que tu ressens.</p>'
     },
@@ -58,7 +58,7 @@
           '<div class="carte"><img class="carte-dessin" src="./assets/presets/dynamiser.png" alt=""><h3>Dynamiser</h3><span class="mots"><span class="ligne-r">Inspire <em>6 s</em> · Expire <em>4 s</em><span class="court">(6 / 4)</span></span></span><p>Pour retrouver de l’énergie.</p></div>' +
         '</div>' +
         '<p>Commence par écouter ton besoin du moment : t’apaiser, retrouver ton équilibre ou te dynamiser. Puis adapte la durée de ton inspiration et de ton expiration en fonction de cela, en respectant tes capacités.</p>' +
-        '<p>L’idéal est de faire la respiration Équilibre 3 fois par jour, et les autres en fonction des ressentis et des besoins.</p>' +
+        '<p>L’idéal est de faire la respiration <strong>Équilibre</strong> <u>3 fois par jour</u>, et les autres en fonction des ressentis et des besoins.</p>' +
         '<p><strong>Il n’existe pas de bon rythme universel.</strong><br><strong>Il y a seulement celui dans lequel ta respiration reste fluide et confortable.</strong></p>' +
         '<p>Prends le temps d’expérimenter pour trouver ton rythme le plus juste.</p>'
     },
@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v132';
+  var VERSION_APPLI = 'v133';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -492,6 +492,8 @@
   function formeSouffle(phase, partInspire) {
     return phase < partInspire ? -Math.cos(Math.PI * phase / partInspire) : Math.cos(Math.PI * (phase - partInspire) / (1 - partInspire));
   }
+  // hauteur du trait (sur 20) à une phase du souffle : 10 au milieu, ondulation de ± 7
+  function hauteurOnde(phase, partInspire) { return 10 - 7 * formeSouffle(phase, partInspire); }
   function ondesDuTemps(seance) {
     var plan = seance.plan, total = R.dureePlan(plan), n = plan.length;
     var place = 1000, x = 0, chemins = [], plusCourte = Infinity;
@@ -506,29 +508,14 @@
       for (var k = 0; k <= points; k++) {
         var u = largeur * k / points;
         var phase = ((u / onde + depart) % 1 + 1) % 1;
-        var y = 10 - 7 * formeSouffle(phase, partInspire);
+        var y = hauteurOnde(phase, partInspire);
         d += (k ? ' L' : 'M') + (x + u).toFixed(1) + ' ' + y.toFixed(2);
       }
       chemins.push({ d: d, x: x });
-      seance.ondes.push({ debut: e.startSec, duree: e.durationSec, x: x, largeur: largeur, centre: x + largeur / 2, rythme: e.inhaleSec + ' / ' + e.exhaleSec });
+      seance.ondes.push({ debut: e.startSec, duree: e.durationSec, x: x, largeur: largeur, onde: onde, depart: depart, partInspire: partInspire, centre: x + largeur / 2, rythme: e.inhaleSec + ' / ' + e.exhaleSec });
       x += largeur;
     });
     return chemins;
-  }
-  // Le point d'une vague du temps à « part » de sa largeur (pour la perle) : la largeur suit le temps, pas la longueur du
-  // trait (depuis les vagues plus hautes, 29 nov. 2026, la longueur ne grandit plus au même pas que la largeur).
-  function pointOnde(chemin, part) {
-    var xs = chemin._xs, us = chemin._us;
-    if (!xs) {
-      var L = chemin.getTotalLength(), N = Math.max(160, Math.ceil(L));
-      xs = []; us = [];
-      for (var i = 0; i <= N; i++) { xs.push(chemin.getPointAtLength(L * i / N).x); us.push(L * i / N); }
-      chemin._xs = xs; chemin._us = us;
-    }
-    var n = xs.length, cible = xs[0] + part * (xs[n - 1] - xs[0]), bas = 0, haut = n - 1;
-    while (haut - bas > 1) { var mil = (bas + haut) >> 1; if (xs[mil] <= cible) bas = mil; else haut = mil; }
-    var t = xs[haut] > xs[bas] ? Math.max(0, Math.min(1, (cible - xs[bas]) / (xs[haut] - xs[bas]))) : 0;
-    return chemin.getPointAtLength(us[bas] + t * (us[haut] - us[bas]));
   }
   // « Étape 2 sur 3 · Inspire 5 s · Expire 5 s » (le numéro seulement s'il y a plusieurs étapes)
   function texteRythme(plan, r) {
@@ -1517,13 +1504,14 @@
       DIAPOS.forEach(function (d) {
         if (d.corps.indexOf('carte-souffle') < 0) return;
         corps.innerHTML = insecables(d.corps);
-        corps.querySelector('.carte-souffle').style.gridTemplateColumns = 'auto ' + largeur.toFixed(2) + 'px';
+        corps.querySelector('.carte-souffle').style.gridTemplateColumns = 'auto ' + (Math.ceil(largeur) + 1) + 'px';
         var h = 0;
         Array.prototype.forEach.call(corps.children, function (b) { h += b.getBoundingClientRect().height / echelle; });
         hauteurPaire = Math.max(hauteurPaire, h);
       });
       corps.innerHTML = html;
-      corps.querySelector('.carte-souffle').style.gridTemplateColumns = 'auto ' + largeur.toFixed(2) + 'px';
+      // 1 px de marge : à la largeur exacte de la phrase, un arrondi la faisait passer à la ligne (« naturellement. » seul, 29 nov. 2026)
+      corps.querySelector('.carte-souffle').style.gridTemplateColumns = 'auto ' + (Math.ceil(largeur) + 1) + 'px';
     }
     var blocs = Array.prototype.slice.call(corps.children), hauteur = 0;
     blocs.forEach(function (b) { hauteur += b.getBoundingClientRect().height / echelle; });
@@ -1740,18 +1728,18 @@
     // plusieurs étapes : le rythme de l'étape en cours plus foncé, la perle qui avance dessus (même épaisseur de trait partout)
     var perle = document.getElementById('ondePerle');
     if (perle && ondes.length > 1) {
-      var enCours = Math.max(0, R.rythmeA(s.plan, ecoule).index || 0), zoneOnde = perle.parentNode.getBoundingClientRect();
+      var enCours = Math.max(0, R.rythmeA(s.plan, ecoule).index || 0);
       var rythmes = app.querySelectorAll('.onde-rythme');
       for (var j = 0; j < ondes.length; j++) {
         var marque = j === enCours;
         if (rythmes[j]) rythmes[j].classList.toggle('en-cours', marque);
       }
-      var chemin = faites[enCours], partEnCours = Math.max(0, Math.min(1, (ecoule - ondes[enCours].debut) / ondes[enCours].duree));
-      var pt = pointOnde(chemin, partEnCours), ctm = chemin.getScreenCTM();
-      if (ctm) {
-        perle.style.left = (ctm.a * pt.x + ctm.c * pt.y + ctm.e - zoneOnde.left).toFixed(1) + 'px';
-        perle.style.top = (ctm.b * pt.x + ctm.d * pt.y + ctm.f - zoneOnde.top).toFixed(1) + 'px';
-      }
+      // la perle se place par le calcul, sans rien mesurer : au changement d'étape, mesurer la nouvelle vague faisait
+      // « freezer » le téléphone (29 nov. 2026). La zone a exactement la taille du dessin (1000 × 20) : on place en %.
+      var o = ondes[enCours], u = Math.max(0, Math.min(1, (ecoule - o.debut) / o.duree)) * o.largeur;
+      var phasePerle = ((u / o.onde + o.depart) % 1 + 1) % 1;
+      perle.style.left = ((o.x + u) / 10).toFixed(3) + '%';
+      perle.style.top = (hauteurOnde(phasePerle, o.partInspire) * 5).toFixed(3) + '%';
     }
 
     var secondes = Math.ceil(reste);
