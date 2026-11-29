@@ -16,7 +16,10 @@
             android:name=".MainActivity"
             android:screenOrientation="landscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true">
+            <!-- adjustResize (29 nov. 2026) : en plein écran, Android ne déplace plus la page quand le clavier s'ouvre ;
+                 il donne la hauteur du clavier (MainActivity.majClavier) et la page range elle-même la fenêtre au-dessus. -->
             <!-- Téléphones couchés ; tablettes libres (MainActivity, choix de Yoann, 26 nov. 2026). Android 16 ignore
                  d'office screenOrientation sur les grands écrans ; cette option lui demande de le respecter.
                  Debout (tablette, écran partagé), la page a sa version debout. -->

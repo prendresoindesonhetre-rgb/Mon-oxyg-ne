@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.DisplayCutout;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -35,6 +36,8 @@ public class MainActivity extends Activity {
     private boolean dejaAffichee;
     /** Place exacte de la caméra dans l'écran (trou ou encoche), en pixels de la page : [{g,h,d,b}, …]. */
     private volatile String decoupes = "[]";
+    /** Hauteur du clavier qui recouvre le bas de la page, en pixels de la page (0 = clavier fermé). */
+    private volatile float clavier = 0f;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -102,9 +105,29 @@ public class MainActivity extends Activity {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                 majDecoupes(insets);
+                // Android 11 et plus : la hauteur du clavier arrive avec les autres marges de l'écran
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    majClavier(insets.getInsets(WindowInsets.Type.ime()).bottom);
+                }
                 return v.onApplyWindowInsets(insets);
             }
         });
+        // Android 10 et avant (plein écran) : on mesure la partie de l'écran que le clavier laisse visible
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            webView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    if (webView == null) return;
+                    Rect visible = new Rect();
+                    webView.getWindowVisibleDisplayFrame(visible);
+                    int[] pos = new int[2];
+                    webView.getLocationOnScreen(pos);
+                    int cache = pos[1] + webView.getHeight() - visible.bottom;
+                    // moins de 15 % de la hauteur : une barre du système, pas un clavier
+                    majClavier(cache > webView.getHeight() * 0.15f ? cache : 0);
+                }
+            });
+        }
 
         setContentView(webView);
         enterImmersiveMode();
@@ -152,6 +175,12 @@ public class MainActivity extends Activity {
             return decoupes;
         }
 
+        /** Hauteur du clavier en pixels de la page (0 = fermé) : la fenêtre où l'on écrit se range au-dessus. */
+        @JavascriptInterface
+        public float clavier() {
+            return clavier;
+        }
+
         /** Installée depuis le Play Store (true), ou depuis un fichier APK d'essai (false). */
         @JavascriptInterface
         public boolean depuisPlayStore() {
@@ -196,6 +225,20 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    /** Le clavier s'ouvre, se ferme ou change de taille : la page le sait (évènement monoxygene-clavier). */
+    private void majClavier(int pixels) {
+        float d = getResources().getDisplayMetrics().density;
+        float valeur = Math.max(0, pixels) / d;
+        if (Math.abs(valeur - clavier) < 1f) return;
+        clavier = valeur;
+        if (webView != null) webView.post(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('monoxygene-clavier'))", null);
+            }
+        });
     }
 
     private void enterImmersiveMode() {

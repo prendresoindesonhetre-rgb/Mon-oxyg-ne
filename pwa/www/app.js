@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v125';
+  var VERSION_APPLI = 'v126';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -165,6 +165,7 @@
     quiOuvert: false,
     signalementOuvert: false,
     signalement: { texte: '', contact: '', statut: null },
+    etapesOuvert: false,
     codeSaisi: '',
     messageCode: null,
     installation: null,
@@ -246,7 +247,7 @@
         '</div>';
       }
       return '<div class="enchainement">' +
-        '<div class="enchainement-tete"><strong>Mon enchaînement</strong><span>Durée totale : ' + R.formaterDuree(dureeTotaleEtapes(r.etapes)) + '</span></div>' +
+        '<div class="enchainement-tete" data-action="ouvrir-etapes" role="button" aria-label="Ouvrir Mon enchaînement en grand"><strong>Mon enchaînement</strong><span>Durée totale : ' + R.formaterDuree(dureeTotaleEtapes(r.etapes)) + '</span></div>' +
         '<div class="etape etapes-entete"><span></span><span>Durée</span><span>Inspire</span><span>Expire</span><span></span></div>' +
         '<div class="etapes">' + etapes + '</div>' +
         '<button class="ajouter-etape" data-action="etape-ajouter">+ Ajouter une étape</button>' +
@@ -491,8 +492,9 @@
     // les deux politiques, toujours visibles en bas de la fenêtre (en bas à gauche ; avec ou sans offres, avec ou sans code)
     // « Restaurer mes achats » rejoint les deux politiques en bas à gauche (quand les offres Google Play sont là)
     var restaurer = (!Plus.actif && Plus.android && Plus.google.pret) ? '<button class="lien" data-action="restaurer">Restaurer mes achats</button>' : '';
-    var signaler = URL_SIGNALEMENT ? '<button class="lien" data-action="ouvrir-signalement">Signaler un problème</button>' : '';
-    var liensPolitiques = '<p class="mentions mentions-liens"><a href="' + CONDITIONS + '" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="' + CONFIDENTIALITE + '" target="_blank" rel="noopener">Politique de confidentialité</a></p>';
+    // « Signaler un problème » sur la même ligne que les deux politiques, tout en bas (Yoann, 29 nov. 2026)
+    var signaler = URL_SIGNALEMENT ? '<button class="lien-mention" data-action="ouvrir-signalement">Signaler un problème</button> · ' : '';
+    var liensPolitiques = '<p class="mentions mentions-liens">' + signaler + '<a href="' + CONDITIONS + '" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="' + CONFIDENTIALITE + '" target="_blank" rel="noopener">Politique de confidentialité</a></p>';
     var carteQui = '<div class="carte-qui" data-action="ouvrir-qui" role="button" tabindex="0"><img src="./assets/logo-hetre-enfant.png" alt=""><div><strong>Qui suis-je ?</strong><span>Yoann · Prendre soin de son Hêtre</span></div></div>';
     var code = '';
     if (!Plus.actif || Plus.source === 'cadeau') {
@@ -511,7 +513,7 @@
         '<button class="fermer" data-action="fermer-plus" aria-label="Fermer">×</button>' +
         '<header class="plus-tete">' + ICONES.etoile + '<div><h2>Mon Oxygène Plus</h2><p>Ta respiration, entièrement à ta mesure.</p></div></header>' +
         '<div class="plus-corps">' +
-          '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul><div class="plus-bas">' + restaurer + signaler + liensPolitiques + '</div></div>' +
+          '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul><div class="plus-bas">' + restaurer + liensPolitiques + '</div></div>' +
           '<div class="plus-actions">' + zoneOffres() + code +
             // les deux politiques, toujours visibles en bas de la fenêtre (avec ou sans offres, avec ou sans code)
             carteQui +
@@ -527,7 +529,7 @@
     var s = etat.signalement;
     var message = {
       envoi: 'Envoi en cours…',
-      envoye: 'Merci ! Ton message est bien parti. Yoann le lira très vite.',
+      envoye: 'Merci pour ton retour.',
       erreur: 'L’envoi n’a pas marché. Vérifie ta connexion à internet, puis réessaie.',
       vide: 'Écris d’abord ton message.'
     }[s.statut] || '';
@@ -535,12 +537,39 @@
       '<div class="signalement-page" role="dialog" aria-modal="true" aria-label="Signaler un problème">' +
         '<button class="qui-fermer" data-action="fermer-signalement" aria-label="Fermer">×</button>' +
         '<h2 class="signalement-titre">Signaler un problème</h2>' +
-        '<p class="signalement-intro">Raconte ce qui s’est passé : ce que tu faisais, ce que tu as vu. Ton message part directement chez Yoann, avec quelques détails techniques (version de l’appli, modèle de téléphone, réglages de la séance) pour l’aider à corriger.</p>' +
+        '<p class="signalement-intro">Raconte ce qui s’est passé : ce que tu faisais, ce que tu as vu. Ton message part directement chez moi, avec quelques détails techniques (version de l’appli, modèle de téléphone, réglages de la séance) pour m’aider à corriger.</p>' +
         '<textarea id="signalementTexte" rows="4" maxlength="4000" placeholder="Par exemple : pendant la séance « Ralentir », le son s’est arrêté…">' + echapper(s.texte) + '</textarea>' +
         '<div class="signalement-ligne"><input id="signalementContact" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Ton e-mail, si tu veux une réponse (facultatif)" value="' + echapper(s.contact) + '">' +
           '<button class="bouton-principal" data-action="envoyer-signalement"' + (s.statut === 'envoi' ? ' disabled' : '') + '>Envoyer</button></div>' +
         // la ligne du message est toujours là (invisible sans message) : la fenêtre ne change pas de taille
         '<p class="signalement-message' + (s.statut === 'envoye' ? ' reussi' : '') + (message ? '' : ' vide') + '"' + (message ? '' : ' aria-hidden="true"') + '>' + (message || '&nbsp;') + '</p>' +
+      '</div></div>';
+  }
+
+  // « Personnaliser » en grand (Yoann, 29 nov. 2026 : « pas facile de gérer les temps ») : une fenêtre rien que pour les étapes,
+  // avec de gros boutons − / + (la taille des croix). Le cadre des réglages, derrière, ne change pas ;
+  // toucher « Personnaliser » ou « Mon enchaînement » ouvre cette fenêtre.
+  function fenetreEtapes() {
+    var r = etat.reglages, lignes = '';
+    for (var i = 0; i < r.etapes.length; i++) {
+      var e = r.etapes[i];
+      var cycle = e.inhaleSec + e.exhaleSec;
+      lignes += '<div class="g-etape">' +
+        '<strong>Étape ' + (i + 1) + '</strong>' +
+        minicompteur(i, 'durationMin', Math.round(e.durationMin * 60), R.formaterDuree(Math.round(e.durationMin * 60)), cycle, 1200) +
+        minicompteur(i, 'inhaleSec', e.inhaleSec, R.formaterDuree(e.inhaleSec), 2, 8) +
+        minicompteur(i, 'exhaleSec', e.exhaleSec, R.formaterDuree(e.exhaleSec), 2, 8) +
+        (r.etapes.length > 2 ? '<button class="g-retirer" data-action="etape-retirer" data-index="' + i + '" aria-label="Retirer l’étape ' + (i + 1) + '">×</button>' : '<span></span>') +
+      '</div>';
+    }
+    return '<div class="voile voile-etapes" data-action="fermer-etapes-fond">' +
+      '<div class="etapes-page" role="dialog" aria-modal="true" aria-label="Mon enchaînement">' +
+        '<button class="qui-fermer" data-action="fermer-etapes" aria-label="Fermer">×</button>' +
+        '<div class="etapes-tete"><h2 class="etapes-titre">Mon enchaînement</h2><span class="etapes-total">Durée totale : ' + R.formaterDuree(dureeTotaleEtapes(r.etapes)) + '</span></div>' +
+        '<div class="g-etape g-entete"><span></span><span>Durée</span><span>Inspire</span><span>Expire</span><span></span></div>' +
+        '<div class="g-etapes">' + lignes + '</div>' +
+        '<div class="etapes-pied"><button class="ajouter-etape" data-action="etape-ajouter">+ Ajouter une étape</button>' +
+          '<button class="bouton-principal" data-action="fermer-etapes">C’est prêt</button></div>' +
       '</div></div>';
   }
 
@@ -609,8 +638,20 @@
   // Mise en page de « Qui suis-je ? » (validée par Yoann le 27 nov. 2026) : le texte prend la plus grande taille qui tient ;
   // les deux colonnes finissent sur la même ligne ; UN SEUL écart vertical partout (haut de page, autour des deux traits,
   // bas de page), mesuré sur le texte réel ; logo centré sur le titre + la présentation ; croix dans la ligne du titre.
-  // Toutes les croix ont la taille de celle des explications (validée) : environ 4,4 % de la hauteur, sans dépasser 2,4 % de la largeur.
-  function tailleCroix() { return Math.floor(Math.min(window.innerHeight * .044, window.innerWidth * .024)); }
+  // Toutes les croix ont la même taille (explications, Plus, Qui suis-je, Signaler un problème, Mon enchaînement).
+  // 29 nov. 2026 (Yoann : « plus grosses ») : environ 7,3 % de la hauteur de l'écran, sans dépasser 4 % de la largeur
+  // (avant : 4,4 % et 2,4 %). Les boutons − / + de la fenêtre « Mon enchaînement » ont la même taille.
+  function tailleCroix() { return Math.floor(Math.min(window.innerHeight * .073, window.innerWidth * .04)); }
+  // Une croix dans la ligne du titre de sa fenêtre : centrée sur le titre, bord droit aligné sur le contenu
+  function placerCroix(croix, page, titre, contenu) {
+    if (!croix || !page || !titre) return;
+    var cote = tailleCroix();
+    croix.style.width = croix.style.height = croix.style.lineHeight = cote + 'px'; croix.style.fontSize = (cote / 1.6) + 'px';
+    var P = page.getBoundingClientRect(), T = titre.getBoundingClientRect(), C = (contenu || page).getBoundingClientRect();
+    var droite = contenu ? P.right - C.right : parseFloat(getComputedStyle(page).paddingRight) || 0;
+    croix.style.right = droite + 'px';
+    croix.style.top = (T.top + T.height / 2 - cote / 2 - P.top + page.scrollTop) + 'px';
+  }
 
   function ajusterQui() {
     var pg = app.querySelector('.qui-page');
@@ -694,6 +735,8 @@
     if (etat.plusOuvert && etat.ecran !== 'seance') html += fenetrePlus();
     if (etat.quiOuvert && etat.plusOuvert && etat.ecran !== 'seance') html += fenetreQui();
     if (etat.signalementOuvert && etat.plusOuvert && etat.ecran !== 'seance') html += fenetreSignalement();
+    if (!(etat.ecran === 'reglages' && Plus.actif && etat.reglages.mode === 'perso')) etat.etapesOuvert = false;
+    if (etat.etapesOuvert && !etat.plusOuvert) html += fenetreEtapes();
     app.innerHTML = html;
     appliquerTypo(app);
     ajuster();
@@ -977,7 +1020,65 @@
       }
     }
     ajusterQui();
+    // la taille des croix sert aussi aux boutons − / + de « Mon enchaînement » en grand (le texte de la fenêtre suit)
+    document.documentElement.style.setProperty('--croix', tailleCroix() + 'px');
+    var pageEtapes = app.querySelector('.etapes-page');
+    if (pageEtapes) {
+      var listeG = pageEtapes.querySelector('.g-etapes');
+      if (listeG) { listeG.scrollTop = etat.defilementGrand || 0; fonduListe(listeG); }
+      placerCroix(pageEtapes.querySelector('.qui-fermer'), pageEtapes, pageEtapes.querySelector('.etapes-titre'), listeG);
+    }
+    placerClavier();
   }
+
+  // Beaucoup d'étapes : la liste défile ; un léger fondu seulement du côté où des étapes sont cachées
+  function fonduListe(liste) {
+    var reste = liste.scrollHeight - liste.clientHeight - liste.scrollTop;
+    liste.classList.toggle('cache-haut', liste.scrollTop > 1);
+    liste.classList.toggle('cache-bas', reste > 1);
+  }
+
+  // ---------- Le clavier du téléphone (29 nov. 2026, Yoann : « le clavier prend presque tout l'écran ») ----------
+  // La hauteur de l'écran que le clavier laisse libre : donnée par l'appli Android (MonOxygeneEcran.clavier, en px de la page),
+  // ou par le navigateur (visualViewport) pour le site.
+  function zoneSansClavier() {
+    var haut = 0, hauteur = window.innerHeight, vv = window.visualViewport;
+    if (vv && vv.height > 0) { haut = vv.offsetTop || 0; hauteur = Math.min(hauteur - haut, vv.height); }
+    var clavier = 0;
+    try { clavier = window.MonOxygeneEcran && MonOxygeneEcran.clavier ? Number(MonOxygeneEcran.clavier()) || 0 : 0; } catch (_) {}
+    if (clavier > 0) hauteur = Math.min(hauteur, window.innerHeight - clavier - haut);
+    return { haut: haut, hauteur: Math.max(80, hauteur), ouvert: hauteur < window.innerHeight * .82 };
+  }
+  function placerClavier() {
+    var z = zoneSansClavier();
+    // « Signaler un problème » : clavier ouvert, la fenêtre se range dans la place qui reste au-dessus du clavier
+    // (sans la phrase d'explication, le temps d'écrire) : le titre, ce qu'on écrit et « Envoyer » restent visibles.
+    var voileS = app.querySelector('.voile-signalement');
+    if (voileS) {
+      var pageS = voileS.querySelector('.signalement-page');
+      voileS.classList.toggle('clavier', z.ouvert);
+      voileS.style.top = z.ouvert ? z.haut + 'px' : '';
+      voileS.style.height = z.ouvert ? z.hauteur + 'px' : '';
+      voileS.style.bottom = z.ouvert ? 'auto' : '';
+      placerCroix(pageS.querySelector('.qui-fermer'), pageS, pageS.querySelector('.signalement-titre'), pageS.querySelector('#signalementTexte'));
+      var actif = document.activeElement;
+      if (z.ouvert && actif && pageS.contains(actif) && actif.scrollIntoView) actif.scrollIntoView({ block: 'nearest' });
+    }
+    // Fenêtre Plus (code cadeau) : si le clavier cache la case où l'on écrit, la fenêtre remonte juste assez
+    var fen = app.querySelector('.fenetre-plus');
+    if (fen) {
+      fen.style.top = '';
+      var champ = document.activeElement;
+      if (z.ouvert && champ && fen.contains(champ) && /INPUT|TEXTAREA/.test(champ.nodeName)) {
+        var monte = champ.getBoundingClientRect().bottom + 10 - (z.haut + z.hauteur);
+        if (monte > 0) fen.style.top = 'calc(50% - ' + Math.round(monte) + 'px)';
+      }
+    }
+  }
+  window.addEventListener('monoxygene-clavier', placerClavier);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', placerClavier);
+  document.addEventListener('focusin', function () { setTimeout(placerClavier, 50); });
+  document.addEventListener('focusout', function () { setTimeout(placerClavier, 50); });
 
   // Caméra dans l’écran (trou ou encoche) : l’appli Android donne sa place exacte (MonOxygeneEcran.decoupes, en px CSS).
   // « Mon Oxygène », le lotus et Pause/Stop restent collés aux coins et ne s’écartent que si la caméra les touche
@@ -1470,7 +1571,8 @@
   // sur l'écran des réglages, il ne fait rien. Il passe par les mêmes actions que les boutons de l'écran.
   window.MonOxygeneRetour = function () {
     var faire = function (nom) { var b = document.createElement('button'); b.setAttribute('data-action', nom); action(b); };
-    if (etat.signalementOuvert && etat.plusOuvert) faire('fermer-signalement');
+    if (etat.etapesOuvert && !etat.plusOuvert) faire('fermer-etapes');
+    else if (etat.signalementOuvert && etat.plusOuvert) faire('fermer-signalement');
     else if (etat.quiOuvert && etat.plusOuvert) faire('fermer-qui');
     else if (etat.plusOuvert) faire('fermer-plus');
     else if (etat.ecran === 'seance') mettreEnPause();
@@ -1554,7 +1656,10 @@
         if (etat.reglages.mode !== 'perso') etat.reglages.dureeAvantPerso = etat.reglages.durationMin;
         etat.reglages.mode = 'perso';
         etat.reglages.durationMin = dureeTotaleEtapes(etat.reglages.etapes) / 60;
+        etat.etapesOuvert = true; // les étapes s'ouvrent en grand (29 nov. 2026)
         break;
+      case 'ouvrir-etapes': if (!Plus.actif) return ouvrirPlus(); etat.etapesOuvert = true; break;
+      case 'fermer-etapes': etat.etapesOuvert = false; break;
       case 'etape-pas': changerEtape(Number(d.index), d.cle, Number(d.sens)); enregistrerEtapes(); break;
       case 'etape-retirer':
         if (etat.reglages.etapes.length > 2) etat.reglages.etapes.splice(Number(d.index), 1);
@@ -1564,6 +1669,7 @@
       case 'etape-ajouter':
         etat.reglages.etapes.push({ durationMin: 1, inhaleSec: 5, exhaleSec: 5 });
         etat.defilementEtapes = 1e6;
+        etat.defilementGrand = 1e6; // la grande fenêtre montre aussi la nouvelle étape
         enregistrerEtapes();
         etat.reglages.durationMin = dureeTotaleEtapes(etat.reglages.etapes) / 60;
         break;
@@ -1620,6 +1726,12 @@
       afficher();
       return;
     }
+    if (cible.getAttribute('data-action') === 'fermer-etapes-fond') {
+      if (evenement.target !== cible) return;
+      etat.etapesOuvert = false;
+      afficher();
+      return;
+    }
     if (cible.getAttribute('data-action') === 'fermer-qui-fond') {
       if (evenement.target !== cible) return;
       etat.quiOuvert = false;
@@ -1641,6 +1753,7 @@
   // la place du défilement de la liste des étapes (Personnaliser), gardée d'un affichage à l'autre
   app.addEventListener('scroll', function (evenement) {
     if (evenement.target.classList && evenement.target.classList.contains('etapes')) etat.defilementEtapes = evenement.target.scrollTop;
+    if (evenement.target.classList && evenement.target.classList.contains('g-etapes')) { etat.defilementGrand = evenement.target.scrollTop; fonduListe(evenement.target); }
   }, true);
 
   app.addEventListener('input', function (evenement) {
@@ -1668,6 +1781,7 @@
     if (evenement.target.id === 'codeCadeau' && evenement.key === 'Enter') activerCode();
   });
   document.addEventListener('keydown', function (evenement) {
+    if (evenement.key === 'Escape' && etat.etapesOuvert) { etat.etapesOuvert = false; afficher(); return; }
     if (evenement.key === 'Escape' && etat.signalementOuvert) { etat.signalementOuvert = false; afficher(); return; }
     if (evenement.key === 'Escape' && etat.quiOuvert) { etat.quiOuvert = false; afficher(); return; }
     if (evenement.key === 'Escape' && etat.plusOuvert) { etat.plusOuvert = false; afficher(); }

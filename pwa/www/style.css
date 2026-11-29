@@ -827,3 +827,57 @@ img.marque {
 /* les liens empilés en bas à gauche de la fenêtre Plus : la zone de toucher de chacun s'arrête au milieu de l'écart
    qui le sépare du suivant — aucun lien ne prend le toucher de son voisin (28 nov. 2026) */
 .fenetre-plus .plus-bas .lien { --zh: calc(100% + .35em); }
+/* « Signaler un problème » sur la ligne des deux politiques, avec le même habit qu'elles (Yoann, 29 nov. 2026) ;
+   la ligne ne se coupe jamais en deux */
+.lien-mention { padding: 0; border: 0; background: none; font: inherit; color: var(--lavande-encre); text-decoration: underline; cursor: pointer; }
+.fenetre-plus .plus-bas .mentions-liens { white-space: nowrap; }
+
+/* ---------- 29 nov. 2026 (retour de Yoann sur l'APK 39) ---------- */
+/* « Personnaliser » : un peu plus gros, de la taille du bouton « Plus » en haut du cadre */
+.pilule.pastille-perso { height: 2.3em; padding: 0 .95em; font-size: .8em; }
+@container reglages (min-aspect-ratio: 1/1) { .pilule.pastille-perso { height: 2.3em; } }
+
+/* « Mon enchaînement » en grand : même habit que « Qui suis-je ? » et « Signaler un problème » ;
+   le texte suit la taille des croix (proportionnel à l'écran, téléphone comme tablette) */
+.voile-etapes { z-index: 30; display: flex; align-items: center; justify-content: center; }
+.etapes-page {
+  position: relative; display: flex; flex-direction: column; width: min(94%, 37em); max-height: 92%; overflow: hidden; box-sizing: border-box;
+  padding: .9em 1.3em 1em; font-size: calc(var(--croix, 30px) / 2.05); color: var(--encre-texte);
+  background: linear-gradient(180deg, #fff 0%, #fcfbff 100%); border: 1px solid #e6e0f6; border-radius: 1.4em; box-shadow: 0 1em 3em rgba(79, 75, 144, .2);
+}
+.etapes-tete { display: flex; align-items: baseline; gap: 1em; min-height: var(--croix, 30px); padding-right: calc(var(--croix, 30px) + .8em); }
+.etapes-titre { margin: 0; font-family: var(--sans); font-weight: 600; font-size: 1.4em; line-height: var(--croix, 30px); color: var(--encre-titre); }
+.etapes-total { margin-left: auto; font-size: .9em; color: var(--encre-douce); white-space: nowrap; }
+.g-etape {
+  display: grid; align-items: center; gap: .6em;
+  grid-template-columns: 4.2em minmax(10.6em, 1.45fr) minmax(6.4em, 1fr) minmax(6.4em, 1fr) var(--croix, 30px);
+  padding: .3em 0; border-top: 1px solid rgba(130, 126, 217, .14);
+}
+.g-etape > strong { font-size: .95em; font-weight: 600; color: var(--encre); white-space: nowrap; }
+.g-entete { margin-top: .5em; padding: 0 0 .2em; border-top: 0; }
+.g-entete span { font-size: .85em; text-align: center; color: var(--encre-douce); }
+.g-etapes { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.g-etapes .g-etape:first-child { border-top: 1px solid rgba(130, 126, 217, .14); }
+.etapes-page .mini { padding: .1em; border-color: #e3ddf6; }
+.etapes-page .mini button { width: var(--croix, 30px); height: var(--croix, 30px); font-size: 1.15em; line-height: 1; }
+.etapes-page .mini b { font-size: 1em; color: var(--encre); }
+.g-retirer { width: var(--croix, 30px); height: var(--croix, 30px); padding: 0; border-radius: 50%; font-size: 1.3em; line-height: 1; color: #7f8bd0; background: rgba(228, 219, 247, .45); }
+.etapes-pied { display: flex; align-items: center; justify-content: space-between; gap: 1em; margin-top: .8em; }
+.etapes-pied .ajouter-etape { margin: 0; height: 2.35em; padding: 0 1.1em; font-size: .95em; }
+.etapes-pied .bouton-principal { height: 2.35em; padding: 0 1.6em; }
+.enchainement-tete[data-action] { cursor: pointer; }
+
+/* « Signaler un problème », clavier ouvert : la fenêtre tient dans la place au-dessus du clavier (l'appli la place,
+   placerClavier) ; la phrase d'explication se cache le temps d'écrire, la zone de texte prend la place qui reste */
+.voile-signalement.clavier { align-items: stretch; padding: 6px 0; box-sizing: border-box; }
+.voile-signalement.clavier .signalement-page { display: flex; flex-direction: column; max-height: 100%; padding-top: .6em; padding-bottom: .5em; }
+.voile-signalement.clavier .signalement-intro { display: none; }
+.voile-signalement.clavier .signalement-titre { margin-bottom: .3em; }
+.voile-signalement.clavier #signalementTexte { flex: 1 1 auto; min-height: 2.8em; }
+.voile-signalement.clavier .signalement-ligne { margin-top: .4em; }
+.voile-signalement.clavier .signalement-message { margin-top: .3em; }
+.voile-signalement.clavier .signalement-message.vide { display: none; }
+/* la liste des étapes qui défile : un fondu doux du côté où des étapes sont cachées */
+.g-etapes.cache-haut { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1.2em); mask-image: linear-gradient(180deg, transparent 0, #000 1.2em); }
+.g-etapes.cache-bas { -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 1.2em); mask-image: linear-gradient(0deg, transparent 0, #000 1.2em); }
+.g-etapes.cache-haut.cache-bas { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1.2em, #000 calc(100% - 1.2em), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 1.2em, #000 calc(100% - 1.2em), transparent 100%); }
