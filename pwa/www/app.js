@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v134';
+  var VERSION_APPLI = 'v134-diagnostic';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -1614,6 +1614,7 @@
     };
     etat.ecran = 'seance';
     etat.plusOuvert = false;
+    diagReset();
     demanderVerrou();
     if (Plus.actif) Baton.precharger();
     afficher();
@@ -1696,6 +1697,111 @@
     lotus.style.transform = 'translate(-50%,' + (-50 - leve).toFixed(2) + '%) scale(' + echelle.toFixed(4) + ')';
   }
 
+  // ---------- DIAGNOSTIC (APK d'essai seulement, 29 nov. 2026) ----------
+  // Mesure chaque image de la séance sur le téléphone : le calcul (son, textes, grande vague, ligne du temps) et
+  // l'écart entre deux images (calcul + dessin). Les pires moments et les changements d'étape s'affichent en haut à gauche.
+  var DIAG = null;
+  function diagReset() {
+    DIAG = { prec: 0, precInfo: null, index: -1, inspi: null, ecarts: [], pires: [], longues: [], etapes: [], suivi: null, majA: 0, son: [], loafAbsent: DIAG ? DIAG.loafAbsent : false };
+    var el = document.getElementById('diag');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'diag';
+      el.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99999;max-width:58vw;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,.9);color:#222;font:10px/1.3 sans-serif;white-space:pre-wrap;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.15)';
+      document.body.appendChild(el);
+    }
+    el.textContent = 'DIAGNOSTIC : séance en cours…';
+  }
+
+  function diagSon(quoi, ms) {
+    if (!DIAG || !etat.seance) return;
+    DIAG.son.push({ t: tempsEcoule(etat.seance, performance.now()), quoi: quoi, ms: ms });
+    if (DIAG.son.length > 400) DIAG.son.shift();
+  }
+  (function () {
+    var P = HTMLMediaElement.prototype;
+    ['play', 'pause', 'load'].forEach(function (nom) {
+      var orig = P[nom];
+      P[nom] = function () { var d = performance.now(); try { return orig.apply(this, arguments); } finally { diagSon(nom === 'play' ? 'lance' : nom === 'pause' ? 'arrête' : 'RECHARGE', performance.now() - d); } };
+    });
+    var temps = Object.getOwnPropertyDescriptor(P, 'currentTime');
+    if (temps && temps.set) Object.defineProperty(P, 'currentTime', { configurable: true, enumerable: temps.enumerable, get: temps.get,
+      set: function (v) { var d = performance.now(); temps.set.call(this, v); diagSon('se place', performance.now() - d); } });
+    var AudioOrig = window.Audio;
+    window.Audio = function (src) {
+      var a = new AudioOrig(src);
+      ['waiting', 'stalled', 'seeked', 'playing', 'suspend', 'emptied', 'error'].forEach(function (ev) { a.addEventListener(ev, function () { diagSon('→ ' + ev, 0); }); });
+      return a;
+    };
+    window.Audio.prototype = AudioOrig.prototype;
+  })();
+  function diagSonAutour(t0) {
+    return DIAG.son.filter(function (x) { return x.t > t0 - 1.5 && x.t < t0 + 3; }).map(function (x) {
+      return diagSec(x.t).replace(' s', '') + ' ' + x.quoi + (x.ms >= 0.05 ? ' ' + diagMs(x.ms) + ' ms' : '');
+    }).join(' · ');
+  }
+  function diagMs(v) { return v < 10 ? v.toFixed(1).replace('.', ',') : String(Math.round(v)); }
+  function diagSec(t) { return t.toFixed(1).replace('.', ',') + ' s'; }
+  function diagCalcul(i) { return 'calcul ' + diagMs(i.calc) + ' ms (son ' + diagMs(i.son) + ' · textes ' + diagMs(i.textes) + ' · vague ' + diagMs(i.vague) + ' · ligne ' + diagMs(i.ligne) + ')'; }
+  function diagImage(maintenant, ecoule, index, inspi, son, textes, vague, ligne, reste) {
+    var d = DIAG; if (!d) return;
+    var ev = [];
+    if (d.index !== -1 && index !== d.index) ev.push('ÉTAPE');
+    if (d.inspi !== null && inspi !== d.inspi) ev.push(inspi ? 'inspire' : 'expire');
+    d.index = index; d.inspi = inspi;
+    var info = { t: ecoule, ev: ev.join('+'), calc: son + textes + vague + ligne + reste, son: son, textes: textes, vague: vague, ligne: ligne };
+    if (d.prec) {
+      var ecart = maintenant - d.prec;
+      d.ecarts.push(ecart); if (d.ecarts.length > 900) d.ecarts.shift();
+      // l'écart entre l'image d'avant et celle-ci = le calcul et le dessin de l'image d'avant
+      if (ecart > 34) {
+        d.pires.push({ ecart: ecart, avant: d.precInfo });
+        d.pires.sort(function (a, b) { return b.ecart - a.ecart; }); if (d.pires.length > 6) d.pires.length = 6;
+      }
+      if (d.suivi) { d.suivi.ecarts.push(ecart); if (d.suivi.ecarts.length >= 12) d.suivi = null; }
+    }
+    if (ev.indexOf('ÉTAPE') >= 0) { d.suivi = { info: info, ecarts: [] }; d.etapes.push(d.suivi); if (d.etapes.length > 4) d.etapes.shift(); }
+    d.prec = maintenant; d.precInfo = info;
+    if (maintenant - d.majA > 500) { d.majA = maintenant; diagAfficher(); }
+  }
+  function diagAfficher() {
+    var d = DIAG, el = document.getElementById('diag'); if (!d || !el) return;
+    var tri = d.ecarts.slice().sort(function (a, b) { return a - b; }), med = tri.length ? tri[Math.floor(tri.length / 2)] : 0;
+    var chrome = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?';
+    var toile = document.getElementById('toileVague');
+    var l = ['DIAGNOSTIC · Chrome ' + chrome + ' · écran ' + innerWidth + '×' + innerHeight + ' ×' + (window.devicePixelRatio || 1).toFixed(2) +
+      (toile ? ' · vague ' + toile.width + '×' + toile.height : '') + ' · son ' + (Baton.actif && etat.seance && etat.seance.sonAutorise ? 'oui' : 'non'),
+      'image normale : ' + diagMs(med) + ' ms entre deux images'];
+    var grands = d.pires.filter(function (p) { return p.ecart > 300; });
+    if (grands.length) l.splice(1, 0, '⚠ GRAND ARRÊT : ' + grands.map(function (p) { return diagMs(p.ecart) + ' ms à ' + diagSec(p.avant.t); }).join(', '));
+    if (d.etapes.length) {
+      l.push("Changements d'étape :");
+      d.etapes.forEach(function (e) { l.push(' ' + diagSec(e.info.t) + ' : écarts suivants ' + e.ecarts.map(diagMs).join(' · ') + ' ms | ' + diagCalcul(e.info)); var so = diagSonAutour(e.info.t); if (so) l.push('   son : ' + so); });
+    }
+    if (d.pires.length) {
+      l.push('Pires écarts :');
+      d.pires.forEach(function (p) { l.push(' ' + diagMs(p.ecart) + ' ms à ' + diagSec(p.avant.t) + (p.avant.ev ? ' [' + p.avant.ev + ']' : '') + " — image d'avant : " + diagCalcul(p.avant)); });
+    }
+    if (d.longues.length) {
+      l.push('Longues images (navigateur) :');
+      d.longues.forEach(function (x) { l.push(' ' + diagMs(x.duree) + ' ms à ' + diagSec(x.t) + ' : script ' + diagMs(x.script) + ' · style+mise en page+dessin ' + diagMs(x.dessin) + (x.qui ? ' (' + x.qui + ')' : '')); });
+    } else if (d.loafAbsent) l.push('(mesure « longues images » indisponible sur ce téléphone)');
+    var lents = d.son.filter(function (x) { return x.ms > 4; }).sort(function (a, b) { return b.ms - a.ms; }).slice(0, 4);
+    if (lents.length) l.push('Son, actions les plus longues : ' + lents.map(function (x) { return x.quoi + ' ' + diagMs(x.ms) + ' ms à ' + diagSec(x.t); }).join(' · '));
+    el.textContent = l.join('\n');
+  }
+  try {
+    new PerformanceObserver(function (liste) {
+      liste.getEntries().forEach(function (x) {
+        if (!DIAG || !etat.seance || x.duration < 50 || tempsEcoule(etat.seance, x.startTime) < 0) return;
+        var script = 0, qui = '', plus = 0;
+        (x.scripts || []).forEach(function (sc) { script += sc.duration; if (sc.duration > plus) { plus = sc.duration; qui = String(sc.sourceFunctionName || sc.invoker || '').slice(0, 40); } });
+        DIAG.longues.push({ t: tempsEcoule(etat.seance, x.startTime), duree: x.duration, script: script,
+          dessin: x.styleAndLayoutStart ? x.startTime + x.duration - x.styleAndLayoutStart : 0, qui: qui });
+        DIAG.longues.sort(function (a, b) { return b.duree - a.duree; }); if (DIAG.longues.length > 5) DIAG.longues.length = 5;
+      });
+    }).observe({ type: 'long-animation-frame', buffered: false });
+  } catch (_) { setTimeout(function () { if (DIAG) DIAG.loafAbsent = true; }, 0); }
+
   function animer(maintenant) {
     var s = etat.seance;
     if (!s || etat.ecran !== 'seance') return;
@@ -1713,7 +1819,9 @@
       document.getElementById('phaseTitre').classList.remove('compte');
     }
 
+    var D0 = performance.now();
     Baton.synchroniser({ ecoule: ecoule, plan: s.plan, debutInspire: s.debutInspire, enPause: s.enPause, sonAutorise: s.sonAutorise });
+    var D1 = performance.now();
 
     var reste = Math.max(0, total - ecoule);
     if (reste <= 0) {
@@ -1728,6 +1836,7 @@
     ecrire('phaseConsigne', R.consigne(s.plan, ecoule, inspiration));
     document.getElementById('phaseCompte').textContent = R.resteDePhase(s.plan, ecoule, s.debutInspire).toFixed(1) + ' s';
     document.getElementById('rythme').textContent = texteRythme(s.plan, r);
+    var D2 = performance.now();
 
     // Sa ligne aquarelle ; le lotus suit le trait, au milieu de l'écran, posé juste un peu au-dessus
     var hauteur = LigneVague.dessiner(document.getElementById('toileVague'), s.plan, ecoule, s.debutInspire);
@@ -1735,6 +1844,7 @@
     var echelle = 0.82 + 0.18 * R.ampleur(s.plan, ecoule, s.debutInspire);
     lotus.style.top = (hauteur * 100).toFixed(3) + '%';
     lotus.style.transform = 'translate(-50%,' + (-50 - LOTUS_REPOS) + '%) scale(' + echelle.toFixed(4) + ')';
+    var D3 = performance.now();
 
     // L'onde du temps se colore jusqu'au bout de la séance ; avec plusieurs étapes, les vagues se colorent l'une après l'autre.
     // La couleur est découpée (clipPath) pile à la largeur du temps écoulé : la largeur suit le temps exactement, quelle que
@@ -1762,8 +1872,10 @@
       perle.style.top = (hauteurOnde(phasePerle, o.partInspire) * 5).toFixed(3) + '%';
     }
 
+    var D4 = performance.now();
     var secondes = Math.ceil(reste);
     document.getElementById('minuteur').textContent = Math.floor(secondes / 60) + ':' + String(secondes % 60).padStart(2, '0');
+    diagImage(maintenant, ecoule, r.index || 0, inspiration, D1 - D0, D2 - D1, D3 - D2, D4 - D3, performance.now() - D4);
 
     s.image = requestAnimationFrame(animer);
   }

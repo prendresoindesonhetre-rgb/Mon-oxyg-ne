@@ -69,6 +69,7 @@ jobs:
           if-no-files-found: error
 
       - name: Déposer l'APK d'essai sur la branche apk-essai
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p "$RUNNER_TEMP/apk-essai" && cd "$RUNNER_TEMP/apk-essai"
           cp "$GITHUB_WORKSPACE"/sortie/*.apk Mon-Oxygene-essai.apk
