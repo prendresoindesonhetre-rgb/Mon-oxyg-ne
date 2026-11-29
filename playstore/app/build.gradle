@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         applicationId 'fr.prendresoindesonhetre.monoxygene'
-        minSdk 23
+        minSdk 24 // Android 7 minimum : exigé par la protection automatique du Play Store (30 nov. 2026)
         targetSdk 36
         versionCode numeroVersion
         versionName "1.0.$numeroVersion"
