@@ -746,8 +746,9 @@ img.marque {
 .intro-corps:has(.carte-souffle) > *, .intro-corps:has(.trois-cartes) > *, .intro-corps:has(.citation-fin) > * { margin: 0 !important; }
 
 /* carte du souffle : la phrase à la même taille que le reste du texte, dessin + phrase centrés dans la carte (pas de vide d'un seul côté) */
-.panneau-intro .carte-souffle { grid-template-columns: auto 1fr; justify-content: start; column-gap: 2em; } /* v136 (Yoann, 30 nov. 2026) : icône à sa place, comme avant la v133 (le texte centré la poussait au milieu depuis les retours à la ligne), réglée par lui : icône 4,0 · écart 2,0 */
+.panneau-intro .carte-souffle { grid-template-columns: auto 1fr; justify-content: start; column-gap: 1.5em; } /* v136 (Yoann, 30 nov. 2026) : icône à sa place, comme avant la v133 (le texte centré la poussait au milieu depuis les retours à la ligne), réglée par lui : icône 4,0 · écart 2,0, puis texte resserré à 1,5 (v137) */
 .panneau-intro .carte-souffle .souffle-grand { margin-left: 4em; }
+.panneau-intro .carte-souffle em { font-style: italic; font-synthesis: style; } /* v137 : la police n'a pas d'italique et l'appli interdit l'italique imité partout (html, body) ; ici seulement, il est permis (demande de Yoann) */
 .panneau-intro .carte-souffle p { font-size: 1em; }
 
 

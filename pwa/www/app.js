@@ -36,7 +36,7 @@
       surtitre: 'Laisser le souffle circuler',
       titre: 'À l’inspiration',
       corps:
-        '<div class="carte carte-souffle"><img class="souffle-grand" src="./assets/souffle-inspiration.png" alt=""><div><p>Inspire doucement par le nez.<br>Laisse le ventre se gonfler naturellement.</p></div></div>' +
+        '<div class="carte carte-souffle"><img class="souffle-grand" src="./assets/souffle-inspiration.png" alt=""><div><p><strong>Inspire</strong> doucement <u>par le nez</u>.<br><em>Laisse le ventre se gonfler naturellement.</em></p></div></div>' +
         '<p class="citation"><strong>L’inspiration active le corps : <u>elle apporte de l’énergie</u>.</strong><br>Un temps d’inspiration plus long que celui de l’expiration permet de retrouver du dynamisme.</p>' +
         '<p>Si cela t’aide, tu peux imaginer que tu inspires une <strong>lumière douce</strong>, qui vient apporter un peu d’espace, de chaleur ou de calme à l’intérieur de toi.</p>'
     },
@@ -44,7 +44,7 @@
       surtitre: 'Laisser le souffle circuler',
       titre: 'À l’expiration',
       corps:
-        '<div class="carte carte-souffle"><img class="souffle-grand" src="./assets/souffle-expiration.png" alt=""><div><p>Expire doucement par la bouche.<br>Le ventre redescend sans effort.</p></div></div>' +
+        '<div class="carte carte-souffle"><img class="souffle-grand" src="./assets/souffle-expiration.png" alt=""><div><p><strong>Expire</strong> doucement <u>par la bouche</u>.<br><em>Le ventre redescend sans effort.</em></p></div></div>' +
         '<p class="citation"><strong>L’expiration apaise le corps : <u>elle ramène le calme</u>.</strong><br>Un temps d’expiration plus long que celui de l’inspiration permet de retrouver de l’apaisement.</p>' +
         '<p>Si cela t’aide, tu peux imaginer que tu expires un <strong>petit nuage sombre</strong>, qui emporte avec lui ce qui te pèse, sans chercher à faire disparaître ce que tu ressens.</p>'
     },
@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v136';
+  var VERSION_APPLI = 'v137';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
