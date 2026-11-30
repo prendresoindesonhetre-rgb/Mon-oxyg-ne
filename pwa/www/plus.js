@@ -28,18 +28,41 @@
   var JOUR_ZERO = Date.UTC(2026, 0, 1);
   var MS_JOUR = 86400000;
 
+  // Mon Oxygène Plus acheté sur le site (iPhone, iPad, ordinateur), avec Stripe (1er déc. 2026).
+  // Sur Android, Plus passe par Google Play (pont MonOxygeneAchats) : rien de cette partie ne sert.
+  // La personne paie sur la page sécurisée de Stripe ; l'achat est lié au numéro de cet appareil
+  // (le même que pour les codes cadeaux), sans compte ni code à taper. Un code de secours, reçu par
+  // e-mail, rouvre Plus sur un nouveau téléphone. Rien n'est envoyé tant qu'on n'a rien acheté ici.
+  var PAIEMENT = 'https://rendez-vous.prendresoindesonhetre.fr/api/paiement?oxygene=';
+  // false tant que Stripe est en mode essai : les offres n'apparaissent que sur un appareil d'essai
+  // (« ESSAI-PAIEMENT » tapé dans « J'ai un code cadeau », ou ?essai-paiement). true le jour du vrai.
+  var VENTE_OUVERTE = false;
+  var CLE_SITE = 'mon-oxygene-plus-site';          // dernier état connu de l'achat fait sur le site
+  var CLE_SITE_VU = 'mon-oxygene-plus-site-vu';    // quand le serveur a répondu pour la dernière fois
+  var CLE_COMMANDE = 'mon-oxygene-plus-commande';  // une page de paiement a été ouverte (heure)
+  var CLE_ESSAI_PAIEMENT = 'mon-oxygene-essai-paiement';
+  // Mêmes offres et mêmes textes que sur Google Play (texteOffre dans app.js)
+  var OFFRES_SITE = [
+    { offre: 'mois', type: 'abonnement', periode: 'P1M', essai: 'P1W', prix: '3,99 €' },
+    { offre: 'an', type: 'abonnement', periode: 'P1Y', essai: 'P1W', prix: '29,99 €' },
+    { offre: 'vie', type: 'unique', prix: '69,99 €' }
+  ];
+
   var pont = window.MonOxygeneAchats || null;
   var ecouteurs = [];
 
   var Plus = {
     android: !!pont,
     actif: false,
-    source: null,        // 'google' ou 'cadeau'
+    source: null,        // 'google', 'site' (Stripe) ou 'cadeau'
     finCadeau: null,     // date de fin d'un code cadeau ; null pour un code à vie
     messageCadeau: null, // pourquoi un code cadeau s'est refermé sur cet appareil
     google: { pret: false, actif: false, aVie: false, enAttente: false, offres: [], erreur: null },
     cadeau: null,        // { fin: Date | null }
-    voeux: null          // le message de l'occasion du cadeau (texte), ou null
+    voeux: null,         // le message de l'occasion du cadeau (texte), ou null
+    // achat sur le site : ouvert = offres affichées ; attente = 'mois' | 'an' | 'vie' | 'gerer' | 'paiement' | 'restaurer' | false
+    site: { ouvert: false, actif: false, offre: null, fin: null, gerer: false, attente: false, message: null, retour: null },
+    offresSite: OFFRES_SITE
   };
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (_) { return null; } }
@@ -217,10 +240,115 @@
   function recalculer() {
     var cadeauValide = !!Plus.cadeau && (!Plus.cadeau.fin || jourActuel() <= Math.floor((Plus.cadeau.fin - JOUR_ZERO) / MS_JOUR));
     if (Plus.cadeau && !cadeauValide) { Plus.cadeau = null; Plus.voeux = null; ecrire(CLE_CODE, null); ecrire(CLE_VOEUX, null); }
-    Plus.actif = Plus.google.actif || cadeauValide;
-    Plus.source = Plus.google.actif ? 'google' : (cadeauValide ? 'cadeau' : null);
+    var siteActif = !pont && !!Plus.site.actif;
+    Plus.actif = Plus.google.actif || siteActif || cadeauValide;
+    Plus.source = Plus.google.actif ? 'google' : (siteActif ? 'site' : (cadeauValide ? 'cadeau' : null));
     Plus.finCadeau = cadeauValide ? Plus.cadeau.fin : null;
     prevenir();
+  }
+
+  // ─── Achat sur le site (Stripe) ───────────────────────────────────────────
+  function lireSite() { try { var s = JSON.parse(lire(CLE_SITE) || 'null'); return s && /^(mois|an|vie)$/.test(s.offre) ? s : null; } catch (_) { return null; } }
+  // La réponse du serveur : { offre, fin, essai, arret, gerer } quand Plus est ouvert par un achat, sinon null.
+  function appliquerSite(plus) {
+    if (plus && typeof plus === 'object' && /^(mois|an|vie)$/.test(plus.offre)) {
+      Plus.site.actif = true; Plus.site.offre = plus.offre; Plus.site.fin = plus.fin || null; Plus.site.gerer = !!plus.gerer;
+      ecrire(CLE_SITE, JSON.stringify({ offre: plus.offre, fin: plus.fin || null, gerer: !!plus.gerer }));
+    } else {
+      Plus.site.actif = false; Plus.site.offre = null; Plus.site.fin = null; Plus.site.gerer = false;
+      ecrire(CLE_SITE, null);
+    }
+    ecrire(CLE_SITE_VU, String(Date.now()));
+    recalculer();
+  }
+  // Une question au serveur du site. Texte simple (pas de question préalable du navigateur), 20 s au plus.
+  function serveurSite(action, corps) {
+    if (!window.fetch) return Promise.reject(new Error('reseau'));
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var minuteur = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    return fetch(PAIEMENT + action, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(corps),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      clearTimeout(minuteur);
+      return r.json().then(function (d) {
+        if (r.status >= 500 || r.status === 429) throw new Error('serveur ' + r.status);
+        return { code: r.status, d: d || {} };
+      });
+    }, function (e) { clearTimeout(minuteur); throw e; });
+  }
+  // De temps en temps : l'achat vaut-il toujours ? (renouvelé, arrêté, remboursé). Seulement si l'on a
+  // acheté ici, ou ouvert une page de paiement. force : tout de suite. Renvoie l'état reçu (undefined : pas de réponse).
+  function verifierSite(force) {
+    if (pont) return Promise.resolve(undefined);
+    var connu = lireSite();
+    var commande = Number(lire(CLE_COMMANDE) || 0);
+    if (commande && Date.now() - commande > 2 * MS_JOUR) { ecrire(CLE_COMMANDE, null); commande = 0; }
+    if (!force && !connu && !commande) return Promise.resolve(undefined);
+    var vu = Number(lire(CLE_SITE_VU) || 0);
+    var finPassee = connu && connu.fin && Date.parse(connu.fin) < Date.now();
+    var delai = commande ? 15000 : finPassee ? 60000 : VERIFIER_TOUS_LES;
+    if (!force && vu && Date.now() - vu < delai) return Promise.resolve(undefined);
+    return serveurSite('statut', { appareil: appareil() }).then(function (r) {
+      if (r.code !== 200) return undefined;
+      if (r.d.plus) ecrire(CLE_COMMANDE, null);
+      appliquerSite(r.d.plus || null);
+      return r.d.plus || null;
+    }, function () { return undefined; /* pas d'internet : on garde le dernier état connu */ });
+  }
+  // De retour de la page de paiement : le serveur demande à Stripe si c'est payé (quelques essais).
+  function attendrePaiement(session, essai) {
+    Plus.site.attente = 'paiement'; prevenir();
+    serveurSite('retour', { session: session, appareil: appareil() }).then(function (r) {
+      var d = r.d;
+      if (r.code === 200 && d.etat === 'ok' && d.pourMoi && d.plus) {
+        ecrire(CLE_COMMANDE, null); Plus.site.attente = false; Plus.site.message = null; appliquerSite(d.plus); return;
+      }
+      if (r.code === 200 && d.etat === 'ok') {
+        // payé depuis une autre mémoire (Safari au lieu de l'icône, par exemple)
+        Plus.site.attente = false;
+        Plus.site.message = 'Ton paiement est bien reçu, merci ! Ouvre Mon Oxygène depuis son icône : Plus s’y ouvre tout seul.';
+        prevenir(); return;
+      }
+      if (r.code === 200 && d.etat === 'attente' && essai < 10) { setTimeout(function () { attendrePaiement(session, essai + 1); }, 3000); return; }
+      throw new Error('attente');
+    }).catch(function () {
+      if (essai < 3) { setTimeout(function () { attendrePaiement(session, essai + 1); }, 3000); return; }
+      Plus.site.attente = false;
+      Plus.site.message = 'Ton paiement est en cours de vérification : Plus s’ouvrira tout seul dans quelques instants.';
+      prevenir();
+    });
+  }
+  // Au démarrage : de retour de Stripe (paiement, page quittée, ou « Gérer mon abonnement ») ?
+  function retourDeStripe() {
+    var q = location.search;
+    if (/[?&]essai-paiement=non\b/.test(q)) ecrire(CLE_ESSAI_PAIEMENT, null);
+    else if (/[?&]essai-paiement\b/.test(q)) ecrire(CLE_ESSAI_PAIEMENT, '1');
+    var m = /[?&]plus=(merci|annule|gestion)\b/.exec(q);
+    if (!m) return;
+    var session = (/[?&]session=(cs_(?:test|live)_[A-Za-z0-9]+)/.exec(q) || [])[1];
+    // l'adresse redevient celle de l'appli (dans un onglet du navigateur, on garde ?appli)
+    var installee = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    try { history.replaceState(null, '', location.pathname + (!installee && /[?&]appli\b/.test(q) ? '?appli' : '')); } catch (_) {}
+    Plus.site.retour = m[1];   // app.js rouvre la fenêtre Plus
+    if (m[1] === 'annule') ecrire(CLE_COMMANDE, null);   // page quittée sans payer
+    if (m[1] === 'merci' && session) attendrePaiement(session, 0);
+    else verifierSite(true);
+  }
+  // Le code de secours (PLUS-XXXX-XXXX, reçu par e-mail) : rouvre Plus sur ce nouvel appareil.
+  function activerSecours(code) {
+    return serveurSite('secours', { code: code, appareil: appareil() }).then(function (r) {
+      var e = r.d.etat;
+      if (r.code === 200 && e === 'ok' && r.d.plus) {
+        Plus.site.message = null; appliquerSite(r.d.plus);
+        return { ok: true, message: 'Mon Oxygène Plus est ouvert sur cet appareil. Belle respiration !' };
+      }
+      if (e === 'complet') return { ok: false, message: 'Ce code est déjà utilisé sur 3 appareils. Si tu as changé de téléphone, écris à Yoann : il libérera la place.' };
+      if (e === 'fini') return { ok: false, message: 'L’abonnement lié à ce code est terminé.' };
+      return { ok: false, message: 'Ce code n’est pas reconnu. Vérifie qu’il est copié en entier.' };
+    }, function () {
+      return { ok: false, message: 'Pour utiliser ton code de secours, connecte-toi à internet.' };
+    });
   }
 
   // Appelé par l'appli Android avec l'état des achats et des offres Google Play.
@@ -242,6 +370,16 @@
   Plus.surChangement = function (fonction) { ecouteurs.push(fonction); };
 
   Plus.activerCode = function (texte) {
+    var compact = String(texte || '').replace(/\s+/g, '').toUpperCase();
+    if (!pont && compact === 'ESSAI-PAIEMENT') {
+      // appareil d'essai : les offres Stripe (mode essai, fausses cartes) s'affichent, ou plus
+      var oui = lire(CLE_ESSAI_PAIEMENT) !== '1';
+      ecrire(CLE_ESSAI_PAIEMENT, oui ? '1' : null);
+      Plus.site.ouvert = VENTE_OUVERTE || oui;
+      prevenir();
+      return Promise.resolve({ ok: true, message: oui ? 'Essai du paiement : les offres s’affichent (cartes de test seulement).' : 'Essai du paiement arrêté.' });
+    }
+    if (!pont && /^PLUS-?[A-Z0-9]{4}-?[A-Z0-9]{4}$/.test(compact)) return activerSecours(compact);
     return examiner(texte).then(function (resultat) {
       if (!resultat.ok) return resultat;
       return demanderServeur(resultat.code, true).then(function (r) {
@@ -267,8 +405,62 @@
   Plus.gerer = function () { if (pont) pont.gerer(); };
   Plus.dateLisible = dateLisible;
 
+  // Sur le site : la page de paiement sécurisée de Stripe, pour cette offre et cet appareil.
+  Plus.acheterSite = function (offre) {
+    if (pont || Plus.site.attente || !/^(mois|an|vie)$/.test(offre)) return;
+    Plus.site.attente = offre; Plus.site.message = null; prevenir();
+    serveurSite('commande', { offre: offre, appareil: appareil() }).then(function (r) {
+      if (r.code === 200 && r.d.deja) { Plus.site.attente = false; appliquerSite(r.d.plus); return; }
+      if (r.code === 200 && /^https:\/\/checkout\.stripe\.com\//.test(String(r.d.adresse || ''))) {
+        ecrire(CLE_COMMANDE, String(Date.now()));
+        window.location.href = r.d.adresse;
+        return;
+      }
+      throw new Error('reponse');
+    }).catch(function () {
+      Plus.site.attente = false;
+      Plus.site.message = 'La page de paiement n’a pas pu s’ouvrir. Vérifie ta connexion à internet, puis réessaie.';
+      prevenir();
+    });
+  };
+  // « Gérer mon abonnement » : la page Stripe de la personne (arrêter, changer de carte, factures).
+  Plus.gererSite = function () {
+    if (pont || Plus.site.attente) return;
+    Plus.site.attente = 'gerer'; Plus.site.message = null; prevenir();
+    serveurSite('gerer', { appareil: appareil() }).then(function (r) {
+      if (r.code === 200 && /^https:\/\/billing\.stripe\.com\//.test(String(r.d.adresse || ''))) { window.location.href = r.d.adresse; return; }
+      throw new Error('reponse');
+    }).catch(function () {
+      Plus.site.attente = false;
+      Plus.site.message = 'La page de ton abonnement n’a pas pu s’ouvrir. Vérifie ta connexion à internet, puis réessaie.';
+      prevenir();
+    });
+  };
+  // « Restaurer mes achats » : redemande au serveur ce qui a été acheté avec cet appareil.
+  Plus.restaurerSite = function () {
+    if (pont || Plus.site.attente) return;
+    Plus.site.attente = 'restaurer'; Plus.site.message = null; prevenir();
+    verifierSite(true).then(function (plus) {
+      Plus.site.attente = false;
+      if (!Plus.site.actif) {
+        Plus.site.message = plus === undefined
+          ? 'Pas de réponse : vérifie ta connexion à internet, puis réessaie.'
+          : 'Aucun achat sur cet appareil. Tu as payé sur un autre ? Tape ci-dessus le code de secours reçu par e-mail.';
+      }
+      prevenir();
+    });
+  };
+  Plus.oublierMessageSite = function () { Plus.site.message = null; };
+
   // Démarrage : code cadeau déjà enregistré, puis état des achats Google.
   if (pont && lire(CLE_INDICE) === '1') Plus.google.actif = true;
+  // Sur le site : le dernier état connu de l'achat (marche sans internet), le retour de Stripe, les offres.
+  if (!pont) {
+    retourDeStripe();
+    var connu = lireSite();
+    if (connu) { Plus.site.actif = true; Plus.site.offre = connu.offre; Plus.site.fin = connu.fin; Plus.site.gerer = connu.gerer; }
+    Plus.site.ouvert = VENTE_OUVERTE || lire(CLE_ESSAI_PAIEMENT) === '1';
+  }
   recalculer();
   var codeEnregistre = lire(CLE_CODE);
   if (codeEnregistre) {
@@ -286,9 +478,16 @@
   verifierEssai();
   if (pont) {
     try { pont.demarrer(); } catch (_) {}
+  } else {
+    if (!Plus.site.retour) verifierSite(false);
+    window.addEventListener('online', function () { verifierSite(false); });
+    // revenu en arrière depuis la page de Stripe (page gardée en mémoire par le navigateur)
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted && Plus.site.attente) { Plus.site.attente = false; prevenir(); verifierSite(true); }
+    });
   }
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') { recalculer(); verifierEnLigne(); verifierEssai(); }
+    if (document.visibilityState === 'visible') { recalculer(); verifierEnLigne(); verifierEssai(); verifierSite(false); }
   });
 
   window.MonOxygenePlus = Plus;

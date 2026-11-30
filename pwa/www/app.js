@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v139';
+  var VERSION_APPLI = 'v140';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -562,12 +562,32 @@
       (lignes.length > 1 ? '<p>' + lignes.slice(1).map(echapper).join('<br>') + '</p>' : '') + '</div>';
   }
 
+  // Sur le site (iPhone, iPad, ordinateur) : les mêmes offres que sur Google Play, payées avec Stripe
+  // (maquette validée par Yoann le 30 nov. 2026 : seule la petite phrase sous les offres change).
+  function offresSite() {
+    var s = Plus.site, html = '';
+    for (var i = 0; i < Plus.offresSite.length; i++) {
+      var o = Plus.offresSite[i], t = texteOffre(o);
+      html += '<button class="offre' + (s.attente === o.offre ? ' en-cours' : '') + '" data-action="acheter-site" data-offre="' + o.offre + '"' + (s.attente ? ' disabled' : '') + '>' +
+        '<strong>' + t.titre + '</strong><span>' + (s.attente === o.offre ? 'Ouverture du paiement sécurisé…' : t.detail) + '</span></button>';
+    }
+    html += '<p class="mentions">Paiement sécurisé par Stripe. Renouvellement automatique, sans engagement : tu peux arrêter à tout moment avec « Gérer mon abonnement ». L’essai gratuit est réservé à une première souscription.</p>';
+    return '<div class="offres">' + html + '</div>';
+  }
+
   function zoneOffres() {
     var g = Plus.google;
     if (Plus.actif) {
+      if (Plus.source === 'site') {
+        return Plus.site.gerer ? '<button class="bouton-secondaire" data-action="gerer"' + (Plus.site.attente === 'gerer' ? ' disabled' : '') + '>' +
+          (Plus.site.attente === 'gerer' ? 'Ouverture…' : 'Gérer mon abonnement') + '</button>' +
+          (Plus.site.message ? '<p class="plus-info">' + Plus.site.message + '</p>' : '') : '';
+      }
       return (Plus.source !== 'cadeau' && !g.aVie) ? '<button class="bouton-secondaire" data-action="gerer">Gérer mon abonnement</button>' : '';
     }
     if (!Plus.android) {
+      // les offres Stripe (pour tout le monde le jour où la vente est ouverte ; avant : appareils d'essai)
+      if (Plus.site.ouvert) return offresSite();
       return '<p class="plus-info">L’abonnement se prend dans l’appli Android Mon Oxygène, sur Google Play.</p>';
     }
     if (!g.pret) {
@@ -594,7 +614,8 @@
     // « Qui suis-je ? » : sa carte, calée en bas à droite de la fenêtre (choix de Yoann, 28 nov. 2026)
     // les deux politiques, toujours visibles en bas de la fenêtre (en bas à gauche ; avec ou sans offres, avec ou sans code)
     // « Restaurer mes achats » rejoint les deux politiques en bas à gauche (quand les offres Google Play sont là)
-    var restaurer = (!Plus.actif && Plus.android && Plus.google.pret) ? '<button class="lien" data-action="restaurer">Restaurer mes achats</button>' : '';
+    // (sur le site : dès que les offres Stripe sont là)
+    var restaurer = (!Plus.actif && (Plus.android ? Plus.google.pret : Plus.site.ouvert)) ? '<button class="lien" data-action="restaurer">Restaurer mes achats</button>' : '';
     // « Signaler un problème » sur la même ligne que les deux politiques, tout en bas (Yoann, 29 nov. 2026)
     var signaler = URL_SIGNALEMENT ? '<button class="lien-mention" data-action="ouvrir-signalement">Signaler un problème</button> · ' : ''; // en gras (style.css, Yoann 30 nov. 2026)
     var liensPolitiques = '<p class="mentions mentions-liens">' + signaler + '<a href="' + CONDITIONS + '" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="' + CONFIDENTIALITE + '" target="_blank" rel="noopener">Politique de confidentialité</a></p>';
@@ -608,6 +629,10 @@
         '<div class="code-ligne"><input id="codeCadeau" placeholder="OXY-…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + etat.codeSaisi.replace(/"/g, '&quot;') + '">' +
         '<button class="bouton-principal" data-action="activer-code">Activer</button></div>' +
         (etat.messageCode ? '<p class="code-message' + (etat.messageCode.ok ? ' reussi' : '') + '">' + etat.messageCode.message + '</p>'
+          // achat sur le site : le paiement qu'on vérifie, l'achat qu'on cherche, ou ce qui n'a pas marché
+          : Plus.site.attente === 'paiement' ? '<p class="code-message reussi">Vérification de ton paiement…</p>'
+          : Plus.site.attente === 'restaurer' ? '<p class="code-message">Recherche de ton achat…</p>'
+          : Plus.site.message ? '<p class="code-message">' + Plus.site.message + '</p>'
           : Plus.messageCadeau && !Plus.actif ? '<p class="code-message">' + Plus.messageCadeau + '</p>'
           // la ligne du message est gardée même vide : la fenêtre ne change pas de taille quand un message apparaît
           : '<p class="code-message vide" aria-hidden="true">&nbsp;</p>') +
@@ -1916,7 +1941,7 @@
       case 'arreter': arreterSeance(); return;
       case 'plus-requis':
       case 'ouvrir-plus': return ouvrirPlus();
-      case 'fermer-plus': etat.plusOuvert = false; etat.quiOuvert = false; etat.signalementOuvert = false; etat.messageCode = null; break;
+      case 'fermer-plus': etat.plusOuvert = false; etat.quiOuvert = false; etat.signalementOuvert = false; etat.messageCode = null; Plus.oublierMessageSite(); break;
       case 'ouvrir-qui': etat.quiOuvert = true; break;
       case 'ouvrir-signalement':
         etat.signalementOuvert = true;
@@ -1926,8 +1951,9 @@
       case 'envoyer-signalement': envoyerSignalement(); return;
       case 'fermer-qui': etat.quiOuvert = false; break;
       case 'acheter': Plus.acheter(Plus.google.offres[Number(d.index)]); return;
-      case 'restaurer': Plus.restaurer(); return;
-      case 'gerer': Plus.gerer(); return;
+      case 'acheter-site': etat.messageCode = null; Plus.acheterSite(d.offre); return;
+      case 'restaurer': etat.messageCode = null; if (Plus.android) Plus.restaurer(); else Plus.restaurerSite(); return;
+      case 'gerer': if (Plus.source === 'site') Plus.gererSite(); else Plus.gerer(); return;
       case 'activer-code': activerCode(); return;
       default: return;
     }
@@ -1937,6 +1963,7 @@
   function ouvrirPlus() {
     etat.plusOuvert = true;
     etat.messageCode = null;
+    Plus.oublierMessageSite();
     afficher();
   }
 
@@ -1978,6 +2005,7 @@
       etat.quiOuvert = false;
       etat.signalementOuvert = false;
       etat.messageCode = null;
+      Plus.oublierMessageSite();
       afficher();
       return;
     }
@@ -2072,6 +2100,10 @@
   }
   verrouillerPaysage();
   document.addEventListener('pointerdown', verrouillerPaysage, { once: true, passive: true });
+
+  // De retour de la page de paiement Stripe (ou de « Gérer mon abonnement ») : la fenêtre Plus se rouvre,
+  // avec « Mon Oxygène Plus est actif. Merci pour ton soutien ! » une fois le paiement vérifié.
+  if (Plus.site && Plus.site.retour && etat.ecran !== 'accueil') etat.plusOuvert = true;
 
   afficher();
 })();

@@ -1109,3 +1109,9 @@ img.marque {
 .fenetre-plus .voeux img { width: 2.5em; height: auto; margin-bottom: .05em; }
 .fenetre-plus .voeux strong { font-size: 1.1em; font-weight: 600; line-height: 1.3; color: var(--encre-titre); text-wrap: balance; }
 .fenetre-plus .voeux p { margin: 0; line-height: 1.5; color: var(--encre-texte); text-wrap: pretty; }
+
+/* ---------- Paiement sur le site (Stripe, 1er déc. 2026) : pendant l'ouverture de la page de paiement ---------- */
+/* l'offre choisie reste bien visible (« Ouverture du paiement sécurisé… »), les autres s'effacent un peu */
+.fenetre-plus .offre:disabled { opacity: .55; }
+.fenetre-plus .offre.en-cours { opacity: 1; }
+.fenetre-plus .bouton-secondaire:disabled { opacity: .6; }
