@@ -251,6 +251,14 @@ footer nav a { white-space: nowrap; }
     if (ipad) { document.getElementById('nomAppareil').textContent = 'iPad'; document.querySelectorAll('.nomAppareil').forEach(function (e) { e.textContent = 'iPad'; }); }
     var coche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     document.querySelectorAll('[data-coches] li').forEach(function (li) { li.innerHTML = coche + '<span>' + li.innerHTML + '</span>'; });
+    // Sur un vrai iPhone / iPad : la page se présente sous l'adresse principale de l'appli (sans « bienvenue/ »).
+    // « Sur l'écran d'accueil » enregistre l'adresse affichée : l'icône ouvre alors directement l'appli, en plein écran.
+    // Avant (30 nov. 2026, iPhone de la conjointe de Yoann) : l'icône s'ouvrait sur cette page, qui renvoyait vers l'appli,
+    // et l'iPhone, considérant que l'appli n'était que « bienvenue/ », l'affichait dans une fenêtre avec une barre en haut.
+    var vraiIphone = /iphone|ipod/i.test(ua) || ipad;
+    if (vraiIphone && window.history && history.replaceState) {
+      try { history.replaceState(null, '', new URL('../', location.href).pathname); } catch (e) {}
+    }
   })();
 </script>
 </body>
