@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Téléphones : toujours couchés (AndroidManifest). Tablettes : dans le sens où on les tient, on peut les tourner
+        // Téléphones : toujours couchés, dans un sens ou dans l’autre selon la façon dont on les tient (AndroidManifest, sensorLandscape : Yoann, 30 nov. 2026, téléphone en charge). Tablettes : dans le sens où on les tient, on peut les tourner
         // librement ; debout, la page prend sa version debout (choix de Yoann, 26 nov. 2026).
         if (getResources().getConfiguration().smallestScreenWidthDp >= 600) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
                     if (getResources().getConfiguration().smallestScreenWidthDp >= 600) return;
                     setRequestedOrientation(debout
                             ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                            : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
                 }
             });
         }

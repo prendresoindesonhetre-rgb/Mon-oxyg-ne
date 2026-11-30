@@ -14,7 +14,7 @@
         <!-- configChanges : sur tablette ou écran pliable, tourner l'écran ne relance pas la séance en cours. -->
         <activity
             android:name=".MainActivity"
-            android:screenOrientation="landscape"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
