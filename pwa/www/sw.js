@@ -1,10 +1,10 @@
 // Service worker de Mon Oxygène : l'appli web reste utilisable sans connexion.
 // Il ne s'occupe que des fichiers de l'appli ; les autres pages du site (confidentialité, Régie) passent sans être touchées.
-const CACHE = 'mon-oxygene-v137';
+const CACHE = 'mon-oxygene-v138';
 const VERSION = '?v=113';
 const CODE = ['style.css', 'respiration.js', 'vague.js', 'baton-de-pluie.js', 'plus.js', 'app.js'];
 const FICHIERS = [
-  './', './index.html', './manifest.webmanifest',
+  './', './index.html', './manifest.webmanifest', './bienvenue/',
   ...CODE.map(f => './' + f + VERSION),
   './assets/fond-arbre.png', './assets/fond-lac.png', './assets/lotus.png', './assets/logo.png', './assets/logo-hetre-enfant.png', './assets/vague-fine.png',
   './assets/ecriture.woff2', './assets/souffle-inspiration.png', './assets/souffle-expiration.png', './assets/souffle-inspiration-fleche.png', './assets/souffle-expiration-fleche.png', './assets/fond-arbre-debout.jpg',
@@ -39,6 +39,14 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req, { cache: 'no-store' })
       .then(r => { const copie = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copie)); return r; })
       .catch(() => caches.match('./index.html')));
+    return;
+  }
+
+  // La vitrine : sur iPhone, l'icône peut s'ouvrir sur elle (elle renvoie aussitôt vers l'appli) → gardée aussi sans connexion.
+  if (chemin === 'bienvenue/' || chemin === 'bienvenue/index.html') {
+    e.respondWith(fetch(req, { cache: 'no-store' })
+      .then(r => { const copie = r.clone(); caches.open(CACHE).then(c => c.put('./bienvenue/', copie)); return r; })
+      .catch(() => caches.match('./bienvenue/')));
     return;
   }
 

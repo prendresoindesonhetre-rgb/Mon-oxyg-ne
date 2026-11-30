@@ -24,7 +24,9 @@ jobs:
           for f in index.html style.css respiration.js baton-de-pluie.js plus.js app.js sw.js manifest.webmanifest confidentialite.html \
                    assets/fond-arbre.png assets/fond-lac.png assets/logo.png assets/vague-fine.png assets/lotus.png assets/icon-192.png assets/icon-512.png assets/apple-touch-icon.png \
                    assets/presets/ralentir.png assets/presets/retrouver-calme.png assets/presets/equilibre.png \
-                   assets/presets/retrouver-dynamisme.png assets/presets/dynamiser.png assets/rainstick/ambient-rainstick.mp3; do
+                   assets/presets/retrouver-dynamisme.png assets/presets/dynamiser.png assets/rainstick/ambient-rainstick.mp3 \
+                   bienvenue/index.html assets/partage.jpg assets/vitrine/qr-code.png assets/vitrine/seance.jpg assets/vitrine/reglages.jpg \
+                   assets/vitrine/introduction.jpg assets/vitrine/rythmes.jpg assets/fond-arbre-debout.jpg assets/logo-hetre-enfant.png; do
             test -f "pwa/www/$f" || { echo "Fichier manquant : pwa/www/$f"; exit 1; }
           done
           for f in respiration.js baton-de-pluie.js plus.js app.js sw.js; do node --check "pwa/www/$f"; done

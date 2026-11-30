@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  // L'appli ouverte depuis son icône (iPhone, Android, ordinateur) ou depuis l'appli Android : on va directement dans l'appli.
+  // La vitrine n'est que pour la personne qui arrive par son navigateur.
+  (function () {
+    try {
+      var appli = window.MonOxygeneEcran || window.MonOxygeneAchats || navigator.standalone === true ||
+        ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(function (m) { return window.matchMedia('(display-mode: ' + m + ')').matches; });
+      if (appli) location.replace('../');
+    } catch (e) {}
+  })();
+</script>
+<title>Mon Oxygène · Respiration guidée</title>
+<meta name="description" content="Respiration guidée pour se poser, retrouver le calme et revenir à soi. Gratuit, sans publicité, sans compte. Sur iPhone et Android.">
+<meta name="theme-color" content="#f3effa">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mon Oxygène">
+<meta property="og:description" content="Respiration guidée pour se poser, retrouver le calme et revenir à soi.">
+<meta property="og:image" content="https://monoxygene.prendresoindesonhetre.fr/assets/partage.jpg">
+<meta property="og:url" content="https://monoxygene.prendresoindesonhetre.fr/">
+<meta name="twitter:card" content="summary_large_image">
+<!-- iPhone : « Sur l'écran d'accueil » ouvre l'appli en plein écran, avec son icône et son nom -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mon Oxygène">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../assets/icon-192.png">
+<style>
+@font-face { font-family: 'Ecriture'; font-weight: 300 800; font-display: swap; src: url('../assets/ecriture.woff2') format('woff2'); size-adjust: 92.3%; }
+:root {
+  --titre: #4e3f93; --encre: #4f4b90; --texte: #6e72aa; --doux: #8287bd;
+  --lavande: #5a4fa8; --contour: #ece6fa;
+  --pastel: linear-gradient(135deg, #f1f9fc, #f5f1fd);
+  --bouton: linear-gradient(90deg, #66c6da, #7ea6ea 50%, #a68fe4);
+  --trait: linear-gradient(90deg, rgba(102,198,218,0), #66c6da 20%, #a68fe4 80%, rgba(166,143,228,0));
+  --ombre: 0 .6em 2.2em rgba(111, 91, 189, .13);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: 'Ecriture', -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--texte); background: #f8f6fd; font-size: 16px; line-height: 1.55; }
+a { color: inherit; }
+strong { color: var(--encre); font-weight: 650; }
+.cache { display: none !important; }
+
+/* ---------- Le haut : l'arbre, le logo, la carte « installer » ---------- */
+.haut { position: relative; overflow: hidden; padding-bottom: 36px; }
+.visuel { position: relative; height: 470px; overflow: hidden; }
+.visuel img { position: absolute; width: 185%; left: 50%; top: -6px; transform: translateX(-41.3%); }
+.visuel::after { content: ''; position: absolute; inset: auto 0 0 0; height: 140px; background: linear-gradient(rgba(248,246,253,0), #f8f6fd); }
+.logo { position: absolute; z-index: 2; top: 22px; left: 50%; transform: translateX(-50%); width: 62%; max-width: 300px; }
+.carte-installer { position: relative; z-index: 2; margin: -150px 16px 0; background: rgba(255,255,255,.9); border-radius: 26px; box-shadow: var(--ombre), inset 0 0 0 1px var(--contour); padding: 26px 22px 24px; text-align: center; }
+.accroche { display: flex; align-items: center; justify-content: center; gap: .55em; margin: 0 0 .35em; }
+.accroche img { width: 46px; flex: none; }
+h1 { margin: 0; font-size: 23px; line-height: 1.3; color: var(--titre); font-weight: 650; text-align: left; text-wrap: balance; }
+.description { margin: .5em 0 1.1em; font-size: 16.5px; }
+.atouts { display: grid; grid-template-columns: 1fr 1fr; gap: .45em .5em; margin: 0 0 1.25em; padding: 0; list-style: none; }
+.atouts li { background: var(--pastel); box-shadow: inset 0 0 0 1px var(--contour); color: var(--lavande); border-radius: 99px; padding: .2em .8em; font-size: 13.5px; font-weight: 600; }
+.trait { height: 2px; border: 0; background: var(--trait); margin: 0 0 1.2em; border-radius: 2px; }
+.installer h2 { margin: 0 0 .7em; font-size: 19px; color: var(--titre); font-weight: 650; }
+.etapes { list-style: none; margin: 0; padding: 0; text-align: left; display: grid; gap: .75em; }
+.etapes li { display: grid; grid-template-columns: 2em 1fr; gap: .7em; align-items: center; line-height: 1.4; }
+.num { width: 2em; height: 2em; border-radius: 50%; background: var(--pastel); box-shadow: inset 0 0 0 1px var(--contour); color: var(--lavande); font-weight: 700; display: grid; place-items: center; }
+.ico { display: inline-block; vertical-align: -.25em; width: 1.25em; height: 1.25em; color: #4a8fe0; }
+.ico-appli { width: 1.9em; height: 1.9em; vertical-align: -.6em; border-radius: .35em; box-shadow: 0 1px 4px rgba(111,91,189,.25); }
+.bouton { display: inline-flex; align-items: center; justify-content: center; gap: .55em; border: 0; border-radius: 99px; background: var(--bouton); color: #fff; font: inherit; font-weight: 700; font-size: 17px; padding: .75em 1.6em; text-decoration: none; box-shadow: 0 .4em 1.2em rgba(126,166,234,.35); }
+.bouton svg { width: 1.15em; height: 1.15em; }
+.bouton-doux { display: inline-flex; align-items: center; justify-content: center; border-radius: 99px; background: var(--pastel); box-shadow: inset 0 0 0 1px var(--contour); color: var(--lavande); font-weight: 650; padding: .55em 1.3em; text-decoration: none; font-size: 15px; }
+.petit { font-size: 13.5px; color: var(--doux); margin: .8em 0 0; }
+.qr-bloc { display: flex; align-items: center; gap: 1.1em; text-align: left; }
+.qr { flex: none; width: 132px; height: 132px; padding: 10px; background: #fff; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--contour); }
+.qr img { width: 100%; height: 100%; display: block; }
+.qr-bloc p { margin: 0 0 .5em; }
+
+/* ---------- Les sections ---------- */
+main { max-width: 760px; margin: 0 auto; padding: 0 16px 10px; }
+main > section:first-child { padding-top: 6px; }
+section { padding: 34px 6px 4px; }
+section > h2 { margin: 0 0 .6em; font-size: 21px; color: var(--titre); font-weight: 650; }
+section > p, .carte-douce p { margin: 0 0 .8em; text-wrap: pretty; }
+.separateur { height: 2px; border: 0; background: var(--trait); margin: 34px 10% 0; border-radius: 2px; }
+.capture-une { width: 100%; height: auto; border-radius: 16px; box-shadow: var(--ombre); display: block; margin: 0 0 1em; }
+.bande { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -22px; padding: 4px 22px 18px; }
+.bande img { flex: none; width: 82%; height: auto; border-radius: 14px; box-shadow: var(--ombre); scroll-snap-align: center; }
+.coches { list-style: none; margin: 0; padding: 0; display: grid; gap: .45em; }
+.coches li { display: grid; grid-template-columns: 1.3em 1fr; gap: .5em; line-height: 1.45; }
+.coches svg { width: 1.1em; height: 1.1em; margin-top: .2em; color: #5cc3cf; }
+.carte-douce { background: var(--pastel); box-shadow: inset 0 0 0 1px var(--contour); border-radius: 22px; padding: 20px; }
+.carte-douce h3 { margin: 0 0 .5em; color: var(--titre); font-size: 18px; font-weight: 650; }
+.carte-douce + .carte-douce { margin-top: 14px; }
+.prix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 1.1em 0 .7em; }
+.prix div { background: #fff; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--contour); text-align: center; padding: .65em .3em .6em; color: var(--doux); font-size: 13px; line-height: 1.3; }
+.prix b { display: block; color: var(--lavande); font-size: 18.5px; margin: .15em 0; }
+.prix span { display: block; font-size: 11.5px; }
+.qui { display: flex; align-items: center; gap: 14px; }
+.qui img { width: 74px; height: auto; flex: none; }
+.qui strong { display: block; font-size: 18px; color: var(--titre); }
+.qui span { color: var(--doux); }
+.qui-texte { margin: 1em 0 1.1em; text-wrap: pretty; }
+footer { max-width: 760px; margin: 30px auto 0; padding: 0 22px calc(28px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--doux); text-align: center; }
+footer p { margin: 0 0 1em; text-wrap: pretty; }
+footer nav { text-wrap: balance; line-height: 1.8; }
+footer nav a { white-space: nowrap; }
+
+/* ---------- Écran large (ordinateur, tablette, téléphone couché) ---------- */
+@media (min-width: 700px) {
+  .visuel { position: absolute; inset: 0; height: auto; }
+  .visuel::after { display: none; }
+  .visuel img { width: 100%; height: 100%; object-fit: cover; object-position: 0 46%; left: 0; top: 0; transform: none; }
+  .haut { min-height: min(100vh, 800px); display: flex; align-items: center; justify-content: flex-end; padding: 40px 5vw 40px 38%; }
+  .logo { left: 4vw; top: 3.2vw; transform: none; width: 17vw; max-width: 260px; }
+  .carte-installer { margin: 0; width: 100%; max-width: 640px; text-align: left; padding: 34px 36px 32px; }
+  .accroche { justify-content: flex-start; }
+  h1 { font-size: 30px; }
+  .description { font-size: 18px; }
+  .atouts { display: flex; flex-wrap: wrap; }
+  .bande { overflow: visible; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .bande img { width: 100%; }
+  .plus-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .plus-grille .carte-douce + .carte-douce { margin-top: 0; }
+}
+</style>
+</head>
+<body>
+<div class="haut">
+  <div class="visuel" aria-hidden="true">
+    <!-- debout : l'arbre en hauteur (léger) ; écran large : l'arbre de l'appli -->
+    <picture>
+      <source media="(min-width: 700px)" srcset="../assets/fond-arbre.png">
+      <img src="../assets/fond-arbre-debout.jpg" alt="">
+    </picture>
+  </div>
+  <img class="logo" src="../assets/logo.png" alt="Mon Oxygène">
+  <div class="carte-installer">
+    <div class="accroche"><img src="../assets/lotus.png" alt=""><h1>Prends le temps de retrouver ton souffle</h1></div>
+    <p class="description">Respiration guidée pour se poser, retrouver le calme et revenir à soi.</p>
+    <ul class="atouts"><li>Gratuit</li><li>Sans publicité</li><li>Sans compte</li><li>Sans internet</li></ul>
+    <hr class="trait">
+
+    <!-- iPhone / iPad -->
+    <div class="installer installer-iphone">
+      <h2>Installer sur ton <span id="nomAppareil">iPhone</span></h2>
+      <ol class="etapes">
+        <li><span class="num">1</span><span>Ouvre cette page dans <strong>Safari</strong>.</span></li>
+        <li><span class="num">2</span><span>Touche <strong>Partager</strong>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>.
+          Sur certains <span class="nomAppareil">iPhone</span>, il est dans le menu <strong>« … »</strong>.</span></li>
+        <li><span class="num">3</span><span>Choisis <strong>« Sur l’écran d’accueil »</strong>, puis <strong>« Ajouter »</strong>.</span></li>
+        <li><span class="num">4</span><span>Ouvre Mon Oxygène depuis sa nouvelle icône <img class="ico ico-appli" src="../assets/icon-192.png" alt="">.</span></li>
+      </ol>
+    </div>
+
+    <!-- Android -->
+    <div class="installer installer-android">
+      <h2>Installer sur ton téléphone</h2>
+      <a class="bouton" href="https://play.google.com/store/apps/details?id=fr.prendresoindesonhetre.monoxygene">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.86l14.2-8.5a1 1 0 0 0 0-1.72L6.5 2.64A1 1 0 0 0 5 3.5z"/></svg>
+        Télécharger sur Google Play</a>
+    </div>
+
+    <!-- Ordinateur -->
+    <div class="installer installer-ordi">
+      <h2>Installer sur ton téléphone</h2>
+      <div class="qr-bloc">
+        <div class="qr"><img src="../assets/vitrine/qr-code.png" alt="QR code de monoxygene.prendresoindesonhetre.fr"></div>
+        <div>
+          <p>Scanne ce code avec l’appareil photo de ton téléphone.</p>
+          <p class="petit" style="margin-top:0">Sur Android, il t’emmène sur Google Play ; sur iPhone, il te montre comment l’installer.</p>
+          <a class="bouton-doux" href="../?appli">Essayer dans mon navigateur</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section>
+    <h2>Comment ça marche</h2>
+    <img class="capture-une" src="../assets/vitrine/seance.jpg" width="1280" height="720" alt="Une séance : le lotus sur la vague">
+    <p>Au centre de l’écran, un lotus te guide : posé sur une ligne de vague, il s’élève quand tu inspires et redescend quand tu expires. La vague défile doucement : à droite, le souffle à venir ; à gauche, celui que tu viens d’accomplir. Il suffit de laisser ta respiration l’accompagner.</p>
+    <div class="bande">
+      <img src="../assets/vitrine/reglages.jpg" width="1280" height="720" loading="lazy" alt="Créer ma respiration">
+      <img src="../assets/vitrine/introduction.jpg" width="1280" height="720" loading="lazy" alt="Respirer en conscience">
+      <img src="../assets/vitrine/rythmes.jpg" width="1280" height="720" loading="lazy" alt="Choisir son juste rythme">
+    </div>
+  </section>
+
+  <hr class="separateur">
+  <section>
+    <div class="plus-grille">
+      <div class="carte-douce">
+        <h3>Gratuit</h3>
+        <p style="margin:0">La séance de cohérence cardiaque de base : 5 minutes, 5 secondes pour inspirer, 5 secondes pour expirer.</p>
+        <h3 style="margin-top:1.1em">Simple et respectueux</h3>
+        <ul class="coches" data-coches>
+          <li>Aucune publicité, aucun compte à créer</li>
+          <li>Fonctionne sans connexion internet</li>
+          <li>Tes réglages restent sur ton appareil</li>
+        </ul>
+      </div>
+      <div class="carte-douce">
+        <h3>Avec Mon Oxygène Plus</h3>
+        <ul class="coches" data-coches>
+          <li>La durée de ta séance, de 1 à 20 minutes</li>
+          <li>Ton rythme, de 2 à 8 secondes pour inspirer et pour expirer</li>
+          <li>Commencer par l’expiration</li>
+          <li>Les préréglages Ralentir et Dynamiser</li>
+          <li>Les enchaînements Retrouver le calme et Retrouver du dynamisme</li>
+          <li>Tes propres étapes avec Personnaliser</li>
+          <li>Le bâton de pluie qui accompagne ton souffle</li>
+        </ul>
+        <div class="prix">
+          <div>Au mois<b>3,99 €</b><span>1 semaine gratuite</span></div>
+          <div>À l’année<b>29,99 €</b><span>1 semaine gratuite</span></div>
+          <div>À vie<b>69,99 €</b><span>en une fois</span></div>
+        </div>
+        <p class="petit" style="margin:0;text-align:center">Abonnement au mois ou à l’année, sans engagement, ou achat à vie.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="separateur">
+  <section>
+    <div class="qui">
+      <img src="../assets/logo-hetre-enfant.png" alt="">
+      <div><strong>Qui suis-je ?</strong><span>Yoann · Prendre soin de son Hêtre</span></div>
+    </div>
+    <p class="qui-texte">Une manière de prendre soin de son Être : revenir à soi avec douceur, s’écouter et accueillir ce qui est là. Tu n’as rien à réussir, rien à forcer, juste à laisser faire et retrouver ton oxygène. Mon Oxygène est conçue par Prendre soin de son Hêtre.</p>
+    <div style="text-align:center"><a class="bouton-doux" href="https://prendresoindesonhetre.fr">Pour en découvrir plus</a></div>
+  </section>
+</main>
+
+<footer>
+  <hr class="separateur" style="margin:0 10% 22px">
+  <p>Sois vigilant à ce que ta respiration reste toujours confortable. En cas de vertige, de gêne, d’essoufflement ou de malaise, arrête l’exercice et reprends ta respiration naturelle. Mon Oxygène ne remplace pas l’avis d’un médecin ou d’un professionnel de santé.</p>
+  <nav><a href="../conditions.html">Conditions d’utilisation</a> · <a href="../confidentialite.html">Politique de confidentialité</a> · <a href="https://prendresoindesonhetre.fr/contact">Contact</a></nav>
+</footer>
+
+<script>
+  // Quel appareil ? iPhone / iPad : les gestes pour l'installer ; Android : Google Play ; ordinateur : le QR code.
+  // (?appareil=iphone | android | ordi pour essayer)
+  (function () {
+    var ua = navigator.userAgent;
+    var ipad = /ipad/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    var appareil = new URLSearchParams(location.search).get('appareil') ||
+      (/iphone|ipod/i.test(ua) || ipad ? 'iphone' : /android/i.test(ua) ? 'android' : 'ordi');
+    document.querySelectorAll('.installer').forEach(function (e) { if (!e.classList.contains('installer-' + appareil)) e.classList.add('cache'); });
+    if (ipad) { document.getElementById('nomAppareil').textContent = 'iPad'; document.querySelectorAll('.nomAppareil').forEach(function (e) { e.textContent = 'iPad'; }); }
+    var coche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    document.querySelectorAll('[data-coches] li').forEach(function (li) { li.innerHTML = coche + '<span>' + li.innerHTML + '</span>'; });
+  })();
+</script>
+</body>
+</html>

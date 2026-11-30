@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v137';
+  var VERSION_APPLI = 'v138';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -146,8 +146,10 @@
   // « Mon Oxygène » : son écriture (image), en haut à gauche de chaque écran.
   var LOGO = '<img class="marque" src="./assets/logo.png" alt="Mon Oxygène" draggable="false">';
 
+  // ?appli : « Essayer dans mon navigateur » depuis la vitrine (bienvenue/) ouvre directement l'appli
   var dansAppli = !!(window.MonOxygeneEcran || window.MonOxygeneAchats) ||
-    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true ||
+    /[?&]appli\b/.test(location.search);
   var estIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   var introVue = false;
   try { introVue = !!localStorage.getItem('mon-oxygene-intro-seen'); } catch (_) {}

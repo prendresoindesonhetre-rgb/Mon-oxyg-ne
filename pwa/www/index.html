@@ -3,7 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <script>
+    // Qui arrive par son navigateur voit d'abord la vitrine (bienvenue/) : comment installer Mon Oxygène sur son téléphone.
+    // L'appli elle-même s'ouvre toujours ici : depuis son icône (iPhone, Android, ordinateur), dans l'appli Android, ou avec ?appli.
+    (function () {
+      try {
+        var appli = location.protocol === 'file:' || window.MonOxygeneEcran || window.MonOxygeneAchats ||
+          navigator.standalone === true || /[?&]appli\b/.test(location.search) ||
+          ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(function (m) { return window.matchMedia('(display-mode: ' + m + ')').matches; });
+        if (!appli) location.replace('./bienvenue/');
+      } catch (e) {}
+    })();
+  </script>
   <meta name="theme-color" content="#f3effa">
+  <!-- L'aperçu quand on partage le lien (WhatsApp, Facebook, SMS…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mon Oxygène">
+  <meta property="og:description" content="Respiration guidée pour se poser, retrouver le calme et revenir à soi.">
+  <meta property="og:image" content="https://monoxygene.prendresoindesonhetre.fr/assets/partage.jpg">
+  <meta property="og:url" content="https://monoxygene.prendresoindesonhetre.fr/">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="description" content="Mon Oxygène — respiration guidée, installable sur iPhone et Android.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
