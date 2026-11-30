@@ -17,6 +17,9 @@
   var CLE_SERVEUR = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlzc2VkYW5sbmFkYmhpZGx5bW5jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExOTAzNjUsImV4cCI6MjA5Njc2NjM2NX0.vTpXYfaMOt1BUAXKgQdq0rWP4AMLMPdnux41SLeSXF4';
   var CLE_APPAREIL = 'mon-oxygene-appareil';
   var CLE_VERIFIE = 'mon-oxygene-code-verifie';
+  // Le message de Yoann pour l'occasion du cadeau (anniversaire, Noël…), reçu du serveur avec « ok » (30 nov. 2026)
+  var CLE_VOEUX = 'mon-oxygene-code-voeux';
+  var VOEUX_MAX = 600;
   var VERIFIER_TOUS_LES = 12 * 3600000;
   // Les versions d'essai (APK donnés à la main) peuvent être arrêtées depuis Les cadeaux de l'Être.
   var SERVEUR_ESSAIS = 'https://issedanlnadbhidlymnc.supabase.co/rest/v1/rpc/oxygene_essais_arretes';
@@ -35,7 +38,8 @@
     finCadeau: null,     // date de fin d'un code cadeau ; null pour un code à vie
     messageCadeau: null, // pourquoi un code cadeau s'est refermé sur cet appareil
     google: { pret: false, actif: false, aVie: false, enAttente: false, offres: [], erreur: null },
-    cadeau: null         // { fin: Date | null }
+    cadeau: null,        // { fin: Date | null }
+    voeux: null          // le message de l'occasion du cadeau (texte), ou null
   };
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (_) { return null; } }
@@ -114,7 +118,16 @@
     ecrire(CLE_APPAREIL, a);
     return a;
   }
-  // Réponse du serveur : 'ok', 'complet', 'retire' ou 'inconnu'. Pas d'internet ou serveur muet : erreur.
+  // Le message de l'occasion, tel que le serveur le renvoie avec « ok » (texte vide : pas d'occasion).
+  // Un serveur qui n'en parle pas (avant la mise à jour) : on garde ce qu'on avait.
+  function retenirVoeux(v) {
+    if (typeof v !== 'string') return false;
+    v = v.replace(/\r/g, '').trim().slice(0, VOEUX_MAX) || null;
+    if (v === Plus.voeux) return false;
+    Plus.voeux = v; ecrire(CLE_VOEUX, v);
+    return true;
+  }
+  // Réponse du serveur : { etat: 'ok' | 'complet' | 'retire' | 'inconnu', voeux }. Pas d'internet ou serveur muet : erreur.
   function demanderServeur(code, activer) {
     if (!window.fetch) return Promise.reject(new Error('reseau'));
     var ctrl = window.AbortController ? new AbortController() : null;
@@ -131,12 +144,12 @@
     }, function (e) { clearTimeout(minuteur); throw e; }).then(function (d) {
       var e = d && d.etat;
       if (e !== 'ok' && e !== 'complet' && e !== 'retire' && e !== 'inconnu') throw new Error('reponse');
-      return e;
+      return { etat: e, voeux: e === 'ok' ? d.voeux : undefined };
     });
   }
   function refermerCadeau(message) {
-    Plus.cadeau = null; Plus.messageCadeau = message;
-    ecrire(CLE_CODE, null); ecrire(CLE_VERIFIE, null);
+    Plus.cadeau = null; Plus.messageCadeau = message; Plus.voeux = null;
+    ecrire(CLE_CODE, null); ecrire(CLE_VERIFIE, null); ecrire(CLE_VOEUX, null);
     recalculer();
   }
   // De temps en temps : le code vaut-il toujours sur cet appareil ?
@@ -146,8 +159,10 @@
     var vu = Number(lire(CLE_VERIFIE) || 0);
     if (vu && Date.now() - vu < VERIFIER_TOUS_LES) return;
     // Jamais vérifié (code entré avant cette version) : on l'active, s'il reste une place.
-    demanderServeur(code, !vu).then(function (e) {
-      if (e === 'ok') { ecrire(CLE_VERIFIE, String(Date.now())); return; }
+    demanderServeur(code, !vu).then(function (r) {
+      var e = r.etat;
+      // le message a pu être changé par Yoann depuis : on prend le dernier
+      if (e === 'ok') { ecrire(CLE_VERIFIE, String(Date.now())); if (retenirVoeux(r.voeux)) recalculer(); return; }
       refermerCadeau(e === 'complet'
         ? 'Ton code cadeau est déjà utilisé sur tous les appareils prévus. Si tu as changé de téléphone, écris à Yoann : il libérera la place.'
         : e === 'retire'
@@ -201,7 +216,7 @@
 
   function recalculer() {
     var cadeauValide = !!Plus.cadeau && (!Plus.cadeau.fin || jourActuel() <= Math.floor((Plus.cadeau.fin - JOUR_ZERO) / MS_JOUR));
-    if (Plus.cadeau && !cadeauValide) { Plus.cadeau = null; ecrire(CLE_CODE, null); }
+    if (Plus.cadeau && !cadeauValide) { Plus.cadeau = null; Plus.voeux = null; ecrire(CLE_CODE, null); ecrire(CLE_VOEUX, null); }
     Plus.actif = Plus.google.actif || cadeauValide;
     Plus.source = Plus.google.actif ? 'google' : (cadeauValide ? 'cadeau' : null);
     Plus.finCadeau = cadeauValide ? Plus.cadeau.fin : null;
@@ -229,10 +244,13 @@
   Plus.activerCode = function (texte) {
     return examiner(texte).then(function (resultat) {
       if (!resultat.ok) return resultat;
-      return demanderServeur(resultat.code, true).then(function (e) {
+      return demanderServeur(resultat.code, true).then(function (r) {
+        var e = r.etat;
         if (e === 'ok') {
           Plus.cadeau = { fin: resultat.fin }; Plus.messageCadeau = null;
           ecrire(CLE_CODE, resultat.code); ecrire(CLE_VERIFIE, String(Date.now()));
+          // un nouveau code : le message de son occasion (ou aucun) remplace celui d'avant
+          Plus.voeux = null; ecrire(CLE_VOEUX, null); retenirVoeux(r.voeux);
           recalculer();
           return resultat;
         }
@@ -254,9 +272,10 @@
   recalculer();
   var codeEnregistre = lire(CLE_CODE);
   if (codeEnregistre) {
+    Plus.voeux = lire(CLE_VOEUX) || null;
     examiner(codeEnregistre).then(function (resultat) {
       Plus.cadeau = resultat.ok ? { fin: resultat.fin } : null;
-      if (!resultat.ok) ecrire(CLE_CODE, null);
+      if (!resultat.ok) { ecrire(CLE_CODE, null); Plus.voeux = null; ecrire(CLE_VOEUX, null); }
       recalculer();
       verifierEnLigne();
     });

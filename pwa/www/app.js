@@ -100,7 +100,7 @@
   // renseignée, le lien n'apparaît pas. VERSION_APPLI : à changer avec le cache de sw.js.
   var URL_SIGNALEMENT = 'https://script.google.com/macros/s/AKfycbzWikXETAbdghXnKcFbgkkYyhYKgqE4ss1i5uKaziPdfi3yqLpPguhBcOZcLG8xMZJn/exec';
   var JETON_SIGNALEMENT = 'mon-oxygene-signalement-2026';
-  var VERSION_APPLI = 'v138';
+  var VERSION_APPLI = 'v139';
   // Les dernières erreurs techniques de l'appli, jointes à un signalement (jamais envoyées autrement).
   var erreursRecentes = (function () { try { return JSON.parse(localStorage.getItem('mon-oxygene-erreurs') || '[]').slice(-5); } catch (_) { return []; } })();
   function noterErreur(texte) {
@@ -552,6 +552,16 @@
     return '<p class="plus-etat">' + ICONES.coche + 'Mon Oxygène Plus est actif. Merci pour ton soutien !</p>';
   }
 
+  // Plus offert pour une occasion (anniversaire, Noël…) : le message de Yoann, choisi dans Les cadeaux de l'Être,
+  // dans la colonne de droite (vide quand Plus est offert) ; 1re ligne = titre (30 nov. 2026)
+  function carteVoeux() {
+    if (!Plus.actif || Plus.source !== 'cadeau' || !Plus.voeux) return '';
+    var lignes = String(Plus.voeux).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lignes.length) return '';
+    return '<div class="voeux"><img src="./assets/lotus.png" alt="" draggable="false"><strong>' + echapper(lignes[0]) + '</strong>' +
+      (lignes.length > 1 ? '<p>' + lignes.slice(1).map(echapper).join('<br>') + '</p>' : '') + '</div>';
+  }
+
   function zoneOffres() {
     var g = Plus.google;
     if (Plus.actif) {
@@ -612,7 +622,7 @@
         '<header class="plus-tete' + (Plus.actif ? ' avec-etat' : '') + '"><div class="plus-tete-g">' + ICONES.etoile + '<div><h2>Mon Oxygène Plus</h2><p>Ta respiration, entièrement à ta mesure.</p></div></div>' + etatPlus() + '</header>' +
         '<div class="plus-corps">' +
           '<div class="plus-gauche"><ul class="avantages">' + avantages + '</ul></div>' +
-          '<div class="plus-actions">' + zoneOffres() + code + '</div>' +
+          '<div class="plus-actions">' + zoneOffres() + code + carteVoeux() + '</div>' +
         '</div>' +
         '<div class="plus-pied"><div class="plus-bas">' + restaurer + liensPolitiques + '</div>' + carteQui + '</div>' +
       '</div></div>';
@@ -879,6 +889,14 @@
     var controles = el.querySelectorAll('button:not(.fermer), input, .compteur');
     for (var i = 0; i < controles.length; i++) {
       if (controles[i].getBoundingClientRect().right > limite) return true;
+    }
+    // Fenêtre Plus : la ligne des liens du bas (elle ne se coupe jamais) garde au moins 1 em d'écart avec « Qui suis-je ? ».
+    // Sur le plus petit téléphone (568 × 320) elle la touchait (Yoann, 30 nov. 2026 : « corrige ») ; ailleurs l'écart
+    // dépasse 2,9 em : rien n'y change.
+    var liens = el.querySelector('.plus-pied .mentions-liens'), qui = liens && el.querySelector('.plus-pied .carte-qui');
+    if (qui) {
+      var etendue = document.createRange(); etendue.selectNodeContents(liens);
+      if (etendue.getBoundingClientRect().right + parseFloat(getComputedStyle(el).fontSize) > qui.getBoundingClientRect().left) return true;
     }
     return false;
   }

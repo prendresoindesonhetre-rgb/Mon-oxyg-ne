@@ -1097,3 +1097,15 @@ img.marque {
 /* 29 nov. 2026 — le minuteur a une largeur fixe (app.js, figerMinuteur) : ses chiffres restent calés à droite, comme avant,
    et la ligne du temps, à côté, ne bouge plus à chaque seconde (« au changement d'étape, cela fait un petit saut ») */
 .minuteur { text-align: right; white-space: nowrap; }
+
+/* ---------- 30 nov. 2026 : Plus offert pour une occasion ---------- */
+/* Le message de Yoann (anniversaire, Noël, bonne année, merci…), choisi dans Les cadeaux de l'Être : une petite carte
+   pastel dans la colonne de droite de la fenêtre Plus, avec le lotus ; 1re ligne = titre, le reste = le texte */
+.fenetre-plus .voeux {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3em;
+  padding: .95em 1.2em 1.05em; border-radius: 1.1em;
+  background: linear-gradient(135deg, #f1f9fc, #f5f1fd); box-shadow: inset 0 0 0 1px #ece6fa, 0 .2em .7em rgba(150, 135, 220, .08);
+}
+.fenetre-plus .voeux img { width: 2.5em; height: auto; margin-bottom: .05em; }
+.fenetre-plus .voeux strong { font-size: 1.1em; font-weight: 600; line-height: 1.3; color: var(--encre-titre); text-wrap: balance; }
+.fenetre-plus .voeux p { margin: 0; line-height: 1.5; color: var(--encre-texte); text-wrap: pretty; }
