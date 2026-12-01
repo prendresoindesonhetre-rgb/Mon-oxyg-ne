@@ -36,7 +36,7 @@
   var PAIEMENT = 'https://rendez-vous.prendresoindesonhetre.fr/api/paiement?oxygene=';
   // false tant que Stripe est en mode essai : les offres n'apparaissent que sur un appareil d'essai
   // (« ESSAI-PAIEMENT » tapé dans « J'ai un code cadeau », ou ?essai-paiement). true le jour du vrai.
-  var VENTE_OUVERTE = false;
+  var VENTE_OUVERTE = true;
   var CLE_SITE = 'mon-oxygene-plus-site';          // dernier état connu de l'achat fait sur le site
   var CLE_SITE_VU = 'mon-oxygene-plus-site-vu';    // quand le serveur a répondu pour la dernière fois
   var CLE_COMMANDE = 'mon-oxygene-plus-commande';  // une page de paiement a été ouverte (heure)
